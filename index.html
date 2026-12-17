@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dojo de go</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#17181b,#eceae6);--mute:light-dark(#5d6168,#a3a7ad);
+--line:light-dark(#e4e2dd,#2c2f34);--panel:light-dark(#f4f3f0,#1e2125);
+--wood1:#e9c27a;--wood2:#d7a650;--grid:#3b2a12;--accent:#d2392b;--accent-ink:light-dark(#b42b1e,#ff7a6b);
+--good:light-dark(#1f7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:22px 10px;display:flex;flex-wrap:wrap;align-items:end;gap:12px 28px;max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Zen Kaku Gothic New",Inter,sans-serif;margin:0;letter-spacing:-.01em}
+h1 i{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5b5b5b,#0a0a0a 60%);margin-right:.18em;vertical-align:.02em;font-style:normal}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav button{font:600 15px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 16px;height:44px;border-radius:999px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding-block:10px 48px}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:860px){.view{grid-template-columns:minmax(0,1fr)}}
+.boardwrap{width:100%;max-width:min(680px,calc(100vh - 140px));justify-self:center;min-width:280px}
+svg.board{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cell{cursor:pointer}.cell .ghost{opacity:0;transition:opacity .08s}
+.cell:hover .ghost{opacity:.45}
+.nohover .cell{cursor:default}.nohover .cell:hover .ghost{opacity:0}
+aside{background:var(--panel);border-radius:14px;padding:20px;display:grid;gap:16px}
+aside h2{font:700 22px/1.2 "Zen Kaku Gothic New",Inter,sans-serif;margin:0}
+aside h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.status{font-weight:600;font-size:17px;min-height:1.6em}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button.b{font:600 15px Inter,sans-serif;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;flex:1 1 auto}
+button.b:hover{border-color:var(--mute)}
+button.b.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{flex:1;height:44px;border:0;background:transparent;color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.caps{display:flex;gap:18px;font-size:15px}
+.caps span{display:flex;align-items:center;gap:7px}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block}
+.dot.b{background:radial-gradient(circle at 35% 30%,#666,#0b0b0b 65%)}
+.dot.w{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf 80%);box-shadow:inset 0 0 0 1px #9a9a9a}
+.meter{height:12px;border-radius:6px;background:linear-gradient(90deg,#141414 var(--p,50%),#f2f2f2 var(--p,50%));box-shadow:inset 0 0 0 1px #8888}
+.meterlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.prog{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.hint{font-size:14px;margin:0;padding-left:18px}
+.fb{border-radius:10px;padding:12px 14px;font-size:15px;background:var(--bg);border:1px solid var(--line);min-height:48px}
+.fb.ok{border-color:var(--good);color:var(--good);font-weight:600}
+.fb.ko{border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.plist{display:flex;flex-wrap:wrap;gap:6px}
+.plist button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;position:relative}
+.plist button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.plist button.done::after{content:"";position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:50%;background:var(--good);border:2px solid var(--panel)}
+.tag{font:600 12px Inter,sans-serif;color:var(--accent-ink)}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:22px}
+.rule{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start;padding:16px;border-radius:14px;background:var(--panel)}
+.rule svg{width:150px;height:auto}
+.rule h3{font:700 19px/1.2 "Zen Kaku Gothic New",Inter,sans-serif;margin:0 0 6px}
+.rule p{margin:0;font-size:15px}
+@media(max-width:420px){.rule{grid-template-columns:minmax(0,1fr)}.rule svg{width:min(220px,100%)}}
+.tips{margin-top:28px;max-width:760px}
+.tips h2{font:700 26px/1.2 "Zen Kaku Gothic New",Inter,sans-serif;margin:0 0 10px}
+.tips li{margin-bottom:6px}
+.small{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <h1><i></i>Dojo de go</h1>
+  <nav role="tablist">
+    <button role="tab" id="t-play" aria-selected="true">Partie contre l'IA</button>
+    <button role="tab" id="t-tsu" aria-selected="false">Tsumego</button>
+    <button role="tab" id="t-rules" aria-selected="false">Règles</button>
+  </nav>
+</header>
+
+<main class="band">
+  <section id="v-play" class="view">
+    <div class="boardwrap"><svg id="gboard" class="board"></svg></div>
+    <aside>
+      <div>
+        <div class="status" id="status">À toi de jouer</div>
+        <div class="prog" id="prog" hidden><i></i></div>
+      </div>
+      <div class="caps"><span><i class="dot b"></i>Prisonniers : <b id="capb">0</b></span><span><i class="dot w"></i><b id="capw">0</b></span></div>
+      <div>
+        <h3>Tes chances de gagner (selon l'IA)</h3>
+        <div class="meter" id="meter"></div>
+        <div class="meterlab"><span id="mb">Noir 50 %</span><span id="mw">Blanc 50 %</span></div>
+      </div>
+      <div class="row">
+        <button class="b" id="pass">Passer</button>
+        <button class="b" id="undo">Annuler</button>
+      </div>
+      <div class="row">
+        <button class="b" id="hintb">Indice</button>
+        <button class="b" id="terrb">Territoires</button>
+      </div>
+      <ol class="hint" id="hintlist" hidden></ol>
+      <div>
+        <h3>Nouvelle partie</h3>
+        <div style="display:grid;gap:8px">
+          <div class="seg" id="s-size"><button data-v="9" aria-pressed="true">9×9</button><button data-v="13" aria-pressed="false">13×13</button></div>
+          <div class="seg" id="s-color"><button data-v="1" aria-pressed="true">Je joue Noir</button><button data-v="2" aria-pressed="false">Blanc</button></div>
+          <div class="seg" id="s-level"><button data-v="0" aria-pressed="true">Débutant</button><button data-v="1" aria-pressed="false">Moyen</button><button data-v="2" aria-pressed="false">Fort</button></div>
+          <button class="b primary" id="newg">Nouvelle partie</button>
+        </div>
+      </div>
+      <p class="small">Règles chinoises (comptage par aire), komi 7,5 pour Blanc. Fin de partie : deux passes consécutives, puis clique sur un groupe pour le déclarer mort ou vivant.</p>
+    </aside>
+  </section>
+
+  <section id="v-tsu" class="view" hidden>
+    <div class="boardwrap"><svg id="tboard" class="board"></svg></div>
+    <aside>
+      <div>
+        <h3>Problèmes</h3>
+        <div class="plist" id="plist"></div>
+      </div>
+      <div>
+        <div class="tag" id="ptag"></div>
+        <h2 id="ptitle"></h2>
+        <p class="sub" id="pgoal"></p>
+      </div>
+      <div class="fb" id="fb">Noir joue. Clique sur l'intersection de ton choix.</div>
+      <div class="row">
+        <button class="b" id="retry">Recommencer</button>
+        <button class="b" id="sol">Solution</button>
+      </div>
+      <button class="b primary" id="next">Problème suivant</button>
+      <p class="small">Les tsumego de capture ont été vérifiés par un solveur : chaque défense blanche est la plus coriace possible.</p>
+    </aside>
+  </section>
+
+  <section id="v-rules" hidden>
+    <div class="rules" id="rules"></div>
+    <div class="tips">
+      <h2>Pour progresser ensuite</h2>
+      <ul>
+        <li><b>Tous les jours :</b> 10 à 15 tsumego faciles valent mieux qu'une heure sur un problème trop dur.</li>
+        <li><b>Jouer sur 9×9</b> d'abord : les parties sont courtes et on voit vite les conséquences de ses coups.</li>
+        <li><b>Revoir ses parties</b> avec une IA (KaTrain est gratuit et utilise KataGo, bien plus fort que l'IA de ce prototype).</li>
+        <li><b>Jouer contre des humains</b> sur OGS (online-go.com) ou dans un club de la Fédération française de go.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="engine.js"></script>
+<script src="problems.js"></script>
+<script>
+{
+const KOMI = 7.5, LETTERS = 'ABCDEFGHJKLMNOPQRST';
+const LEVELS = [400, 2500, 9000];
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- board renderer ---------- */
+function stars(n) {
+  if (n === 9) return [[2,2],[6,2],[4,4],[2,6],[6,6]];
+  if (n === 13) return [[3,3],[9,3],[6,6],[3,9],[9,9]];
+  return [[3,3],[9,3],[15,3],[3,9],[9,9],[15,9],[3,15],[9,15],[15,15]];
+}
+function drawBoard(svg, o) {
+  const n = o.n, w = o.win || [0, 0, n - 1, n - 1];
+  const [x0, y0, x1, y1] = w, pad = o.coords ? 1.05 : 0.75;
+  const vx = x0 - pad, vy = y0 - pad, vw = x1 - x0 + 2 * pad, vh = y1 - y0 + 2 * pad;
+  svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+  const toPlay = o.ghost || 0, P = svg.id || 'bd';
+  svg.classList.toggle('nohover', !o.interactive);
+  let h = `<defs>
+    <linearGradient id="${P}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecc983"/><stop offset="1" stop-color="#d49f4a"/></linearGradient>
+    <radialGradient id="${P}b" cx=".36" cy=".32" r=".7"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".55" stop-color="#151515"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <radialGradient id="${P}g" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eeeeea"/><stop offset="1" stop-color="#c3c3bd"/></radialGradient>
+  </defs>`;
+  h += `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" rx=".25" fill="url(#${P}w)"/>`;
+  // grain
+  for (let k = 0; k < 9; k++) {
+    const yy = vy + vh * (k + .5) / 9;
+    h += `<path d="M${vx} ${yy} q ${vw/3} ${(k%3-1)*.18} ${vw/1.6} 0 t ${vw} 0" stroke="#b07a2a" stroke-opacity=".12" stroke-width=".05" fill="none"/>`;
+  }
+  // grid lines, extended past a cropped edge
+  const lx0 = x0 > 0 ? x0 - .6 : x0, lx1 = x1 < n - 1 ? x1 + .6 : x1, ly0 = y0 > 0 ? y0 - .6 : y0, ly1 = y1 < n - 1 ? y1 + .6 : y1;
+  for (let y = y0; y <= y1; y++) h += `<line x1="${lx0}" y1="${y}" x2="${lx1}" y2="${y}" stroke="#3b2a12" stroke-width="${y===0||y===n-1?.06:.035}"/>`;
+  for (let x = x0; x <= x1; x++) h += `<line x1="${x}" y1="${ly0}" x2="${x}" y2="${ly1}" stroke="#3b2a12" stroke-width="${x===0||x===n-1?.06:.035}"/>`;
+  for (const [sx, sy] of stars(n)) if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) h += `<circle cx="${sx}" cy="${sy}" r=".11" fill="#3b2a12"/>`;
+  if (o.coords) {
+    for (let x = x0; x <= x1; x++) h += `<text x="${x}" y="${y0 - .72}" font-size=".36" text-anchor="middle" fill="#5a4120" font-family="Inter,sans-serif">${LETTERS[x]}</text>`;
+    for (let y = y0; y <= y1; y++) h += `<text x="${x0 - .72}" y="${y + .13}" font-size=".36" text-anchor="middle" fill="#5a4120" font-family="Inter,sans-serif">${n - y}</text>`;
+  }
+  // territory
+  const s0 = o.stones;
+  if (o.terr) for (let i = 0; i < n * n; i++) {
+    const t = o.terr[i]; if (Math.abs(t) < .3 || (s0[i] && !(o.dead && o.dead.has(i)))) continue;
+    const x = i % n, y = (i / n) | 0; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    const a = Math.min(1, Math.abs(t)), s = .2 + .16 * a;
+    h += `<rect x="${x - s/2}" y="${y - s/2}" width="${s}" height="${s}" fill="${t > 0 ? '#111' : '#fff'}" fill-opacity="${.35 + .6 * a}" stroke="${t > 0 ? 'none' : '#555'}" stroke-width=".02"/>`;
+  }
+  // stones
+  const s = o.stones;
+  for (let i = 0; i < n * n; i++) {
+    if (!s[i]) continue;
+    const x = i % n, y = (i / n) | 0; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    const dead = o.dead && o.dead.has(i);
+    h += `<g opacity="${dead ? .45 : 1}"><circle cx="${x + .05}" cy="${y + .07}" r=".47" fill="#000" fill-opacity=".22"/><circle cx="${x}" cy="${y}" r=".47" fill="url(#${P}${s[i] === 1 ? 'b' : 'g'})"/></g>`;
+    if (dead) h += `<path d="M${x-.18} ${y-.18}L${x+.18} ${y+.18}M${x+.18} ${y-.18}L${x-.18} ${y+.18}" stroke="#d2392b" stroke-width=".08"/>`;
+  }
+  if (o.last >= 0 && s[o.last]) {
+    const x = o.last % n, y = (o.last / n) | 0;
+    h += `<circle cx="${x}" cy="${y}" r=".16" fill="none" stroke="${s[o.last] === 1 ? '#fff' : '#111'}" stroke-width=".06"/>`;
+  }
+  for (const m of o.marks || []) {
+    const x = m.i % n, y = (m.i / n) | 0;
+    if (m.t === 'hint') h += `<circle cx="${x}" cy="${y}" r=".38" fill="#d2392b" fill-opacity=".9"/><text x="${x}" y="${y + .15}" font-size=".42" font-weight="700" text-anchor="middle" fill="#fff" font-family="Inter,sans-serif">${m.label}</text>`;
+    if (m.t === 'ok') h += `<circle cx="${x}" cy="${y}" r=".2" fill="none" stroke="#1f9a5a" stroke-width=".09"/>`;
+    if (m.t === 'lib') h += `<circle cx="${x}" cy="${y}" r=".17" fill="#1f9a5a"/>`;
+    if (m.t === 'tri') h += `<path d="M${x} ${y-.22}L${x+.2} ${y+.13}L${x-.2} ${y+.13}Z" fill="#d2392b"/>`;
+    if (m.t === 'ko') h += `<path d="M${x-.2} ${y-.2}L${x+.2} ${y+.2}M${x+.2} ${y-.2}L${x-.2} ${y+.2}" stroke="#d2392b" stroke-width=".09"/>`;
+  }
+  // click cells
+  if (o.interactive) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * n + x;
+      h += `<g class="cell" data-i="${i}"><rect x="${x - .5}" y="${y - .5}" width="1" height="1" fill="transparent"/>${!s[i] && toPlay ? `<circle class="ghost" cx="${x}" cy="${y}" r=".45" fill="${toPlay === 1 ? '#111' : '#fff'}"/>` : ''}</g>`;
+    }
+  }
+  svg.innerHTML = h;
+}
+function onBoardClick(svg, fn) {
+  svg.addEventListener('click', e => {
+    const g = e.target.closest('.cell'); if (g) fn(+g.dataset.i);
+  });
+}
+
+/* ---------- tabs ---------- */
+const tabs = { play: ['t-play', 'v-play'], tsu: ['t-tsu', 'v-tsu'], rules: ['t-rules', 'v-rules'] };
+function show(name) {
+  for (const k in tabs) { $(tabs[k][0]).setAttribute('aria-selected', k === name); $(tabs[k][1]).hidden = k !== name; }
+  if (name === 'tsu') renderTsu();
+  if (location.hash !== '#' + name && name !== 'play') history.replaceState(null, '', '#' + name);
+  if (name === 'play' && location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+for (const k in tabs) $(tabs[k][0]).onclick = () => show(k);
+
+function seg(id, init, cb) {
+  const el = $(id); let v = init;
+  const upd = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v == v));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; v = +b.dataset.v; upd(); cb && cb(v); });
+  upd();
+  return { get: () => v, set: x => { v = x; upd(); } };
+}
+
+/* ---------- game ---------- */
+const G = { size: 9, human: 1, level: 0, pos: null, hist: [], moves: [], over: false, thinking: false, id: 0,
+  scoring: false, dead: new Set(), own: null, terr: null, marks: [], lowStreak: 0, result: '', showTerr: false };
+const sSize = seg('s-size', 9), sColor = seg('s-color', 1), sLevel = seg('s-level', 0);
+const nameOf = c => c === 1 ? 'Noir' : 'Blanc';
+const fmtMove = (i, n) => i === PASS ? 'passe' : LETTERS[i % n] + (n - ((i / n) | 0));
+
+function setMeter(pBlack) {
+  const p = Math.round(pBlack * 100);
+  $('meter').style.setProperty('--p', p + '%');
+  $('mb').textContent = 'Noir ' + p + ' %'; $('mw').textContent = 'Blanc ' + (100 - p) + ' %';
+}
+function status(t) { $('status').textContent = t; }
+
+function renderGame() {
+  const p = G.pos, n = G.size, canPlay = !G.over && !G.thinking && p.toPlay === G.human;
+  drawBoard($('gboard'), {
+    n, stones: p.s, coords: true, last: G.moves.length ? G.moves[G.moves.length - 1] : -1,
+    interactive: canPlay || G.scoring, ghost: canPlay ? G.human : 0,
+    marks: G.marks, terr: G.scoring ? G.terr : G.showTerr ? G.own : null, dead: G.scoring ? G.dead : null
+  });
+  $('capb').textContent = p.caps[1]; $('capw').textContent = p.caps[2];
+  $('pass').disabled = !canPlay; $('undo').disabled = G.thinking || G.moves.length === 0;
+  $('hintb').disabled = !canPlay; $('terrb').disabled = G.thinking || G.scoring;
+}
+
+function newGame(saved) {
+  G.id++; G.size = sSize.get(); G.human = sColor.get(); G.level = sLevel.get();
+  G.pos = new Pos(G.size); G.hist = [G.pos.clone()]; G.moves = []; G.over = false; G.thinking = false;
+  G.scoring = false; G.dead = new Set(); G.marks = []; G.lowStreak = 0; G.showTerr = false; G.own = null;
+  $('hintlist').hidden = true; $('prog').hidden = true; setMeter(.5);
+  if (saved && saved.moves) for (const m of saved.moves) doMove(m, true);
+  if (G.pos.passes >= 2) { endGame(); return; }
+  renderGame();
+  if (G.pos.toPlay !== G.human) botMove(); else status(G.moves.length ? 'À toi de jouer' : `À toi de jouer (${nameOf(G.human)}). Bonne partie !`);
+}
+
+function doMove(m, quiet) {
+  const c = G.pos.toPlay;
+  if (play(G.pos, m, c) < 0) return false;
+  G.moves.push(m); G.hist.push(G.pos.clone()); G.marks = []; G.showTerr = false;
+  $('hintlist').hidden = true;
+  return true;
+}
+
+function runSearch(pos, playouts, id) {
+  return new Promise(res => {
+    const s = new Search(pos, KOMI);
+    const bar = $('prog'), fill = bar.firstElementChild; bar.hidden = false;
+    const chunk = () => {
+      if (id !== G.id) return res(null);
+      const t = performance.now();
+      while (s.count < playouts && performance.now() - t < 24) s.step();
+      fill.style.width = (100 * s.count / playouts) + '%';
+      if (s.count < playouts) setTimeout(chunk, 0); else { bar.hidden = true; res(s); }
+    };
+    setTimeout(chunk, 30);
+  });
+}
+
+async function botMove() {
+  const id = G.id, bot = 3 - G.human;
+  G.thinking = true; status("L'IA réfléchit…"); renderGame();
+  const s = await runSearch(G.pos, LEVELS[G.level], id);
+  if (!s || id !== G.id) return;
+  const ranked = s.best(), best = ranked[0];
+  const wr = best.n ? best.w / best.n : .5;
+  setMeter(bot === 1 ? wr : 1 - wr);
+  G.thinking = false;
+  G.lowStreak = wr < .05 ? G.lowStreak + 1 : 0;
+  if (G.lowStreak >= 2 && G.moves.length >= 24) {
+    G.over = true; G.result = `${nameOf(G.human)} gagne par abandon. Bravo !`;
+    status(`L'IA abandonne : ${G.result}`); renderGame(); save(); return;
+  }
+  doMove(best.move);
+  if (best.move === PASS && G.pos.passes >= 2) { endGame(); return; }
+  status(best.move === PASS ? "L'IA passe. Passe aussi pour finir, ou continue." : `L'IA a joué ${fmtMove(best.move, G.size)}. À toi.`);
+  renderGame(); save();
+}
+
+onBoardClick($('gboard'), i => {
+  if (G.scoring) { toggleDead(i); return; }
+  if (G.over || G.thinking || G.pos.toPlay !== G.human) return;
+  if (G.pos.s[i]) return;
+  if (i === G.pos.ko) { status('Ko : tu ne peux pas reprendre tout de suite. Joue ailleurs d’abord.'); return; }
+  if (!doMove(i)) { status('Coup interdit : ce serait un suicide.'); return; }
+  renderGame(); save(); botMove();
+});
+$('pass').onclick = () => {
+  if (G.over || G.thinking) return;
+  doMove(PASS); save();
+  if (G.pos.passes >= 2) endGame(); else botMove();
+};
+$('undo').onclick = () => {
+  if (G.thinking) return;
+  G.id++;
+  let k = 0;
+  if (G.over || G.scoring) { G.over = false; G.scoring = false; }
+  do { G.moves.pop(); G.hist.pop(); k++; } while (G.moves.length && G.hist[G.hist.length - 1].toPlay !== G.human);
+  G.pos = G.hist[G.hist.length - 1].clone(); G.marks = []; G.showTerr = false; G.lowStreak = 0;
+  status('Coup annulé. À toi.'); renderGame(); save();
+  if (G.pos.toPlay !== G.human) botMove();
+};
+$('hintb').onclick = async () => {
+  if (G.thinking || G.over) return;
+  const id = G.id; G.thinking = true; status('Je cherche les meilleurs coups…'); renderGame();
+  const s = await runSearch(G.pos, Math.max(2500, LEVELS[G.level]), id);
+  G.thinking = false; if (!s) return;
+  const top = s.best().filter(k => k.move !== PASS).slice(0, 3);
+  G.marks = top.map((k, j) => ({ i: k.move, t: 'hint', label: j + 1 }));
+  const list = $('hintlist'); list.innerHTML = '';
+  for (const k of top) { const li = document.createElement('li'); li.textContent = `${fmtMove(k.move, G.size)} : ${Math.round(100 * k.w / k.n)} % de victoires estimées`; list.appendChild(li); }
+  list.hidden = false;
+  const wr = top[0] ? top[0].w / top[0].n : .5; setMeter(G.human === 1 ? wr : 1 - wr);
+  status('Les 3 coups préférés de l’IA sont numérotés.'); renderGame();
+};
+$('terrb').onclick = () => {
+  if (G.showTerr) { G.showTerr = false; renderGame(); return; }
+  G.own = ownership(G.pos, 250); G.showTerr = true;
+  let k = 0; for (let i = 0; i < G.own.length; i++) if (!G.pos.s[i] && Math.abs(G.own[i]) >= .3) k++;
+  status(k ? 'Carrés noirs ou blancs : à qui appartient probablement chaque zone.' : 'Trop tôt : aucune zone n’appartient encore clairement à personne.'); renderGame();
+};
+$('newg').onclick = () => newGame();
+
+/* ---------- end of game & scoring ---------- */
+function endGame() {
+  G.over = true; G.scoring = true; G.thinking = false;
+  const own = ownership(G.pos, 500), n = G.size, seen = new Set();
+  G.dead = new Set();
+  for (let i = 0; i < n * n; i++) {
+    const c = G.pos.s[i]; if (!c || seen.has(i)) continue;
+    const g = groupOf(G.pos, i); let sum = 0;
+    for (const j of g) { seen.add(j); sum += own[j]; }
+    sum /= g.length;
+    if ((c === 1 && sum < -.2) || (c === 2 && sum > .2)) for (const j of g) G.dead.add(j);
+  }
+  scoreNow();
+}
+function toggleDead(i) {
+  if (!G.pos.s[i]) return;
+  const g = groupOf(G.pos, i), isDead = G.dead.has(i);
+  for (const j of g) isDead ? G.dead.delete(j) : G.dead.add(j);
+  scoreNow();
+}
+function areaTerr(p) {
+  const N = p.g.N, terr = new Int8Array(N), seen = new Uint8Array(N);
+  let b = 0, w = 0;
+  for (let i = 0; i < N; i++) {
+    if (p.s[i] === 1) b++; else if (p.s[i] === 2) w++;
+    else if (!seen[i]) {
+      const reg = [i], border = new Set(); seen[i] = 1;
+      for (let t = 0; t < reg.length; t++) for (const k of p.g.nb[reg[t]]) {
+        if (p.s[k]) border.add(p.s[k]); else if (!seen[k]) { seen[k] = 1; reg.push(k); }
+      }
+      const owner = border.size === 1 ? [...border][0] : 0;
+      for (const j of reg) terr[j] = owner === 1 ? 1 : owner === 2 ? -1 : 0;
+      if (owner === 1) b += reg.length; else if (owner === 2) w += reg.length;
+    }
+  }
+  return { terr, b, w };
+}
+function scoreNow() {
+  const p = G.pos.clone();
+  for (const j of G.dead) p.s[j] = 0;
+  const { terr, b, w } = areaTerr(p);
+  G.terr = terr;
+  const diff = b - (w + KOMI), win = diff > 0 ? 1 : 2;
+  const pts = Math.abs(diff).toString().replace('.', ',');
+  G.result = `${nameOf(win)} gagne de ${pts} points (Noir ${b}, Blanc ${w} + 7,5).`;
+  status(`${G.result}${win === G.human ? ' Bravo !' : ''} Clique sur un groupe pour corriger les pierres mortes.`);
+  setMeter(win === 1 ? 1 : 0);
+  renderGame(); save();
+}
+
+/* ---------- tsumego ---------- */
+const PROBS = window.PROBLEMS;
+const T = { idx: 0, pos: null, node: null, done: new Set(), locked: false, marks: [], last: -1, id: 0 };
+try { const d = JSON.parse(localStorage.getItem('dojo-go-done') || '[]'); d.forEach(x => T.done.add(x)); } catch (e) {}
+const keyOf = (i, n) => (i % n) + ',' + ((i / n) | 0);
+const idxOf = (k, n) => { const [x, y] = k.split(',').map(Number); return y * n + x; };
+
+function loadProb(i) {
+  T.id++; T.idx = i; const P = PROBS[i];
+  T.pos = new Pos(9);
+  P.rows.forEach((r, y) => [...r].forEach((ch, x) => { T.pos.s[y * 9 + x] = ch === 'X' ? 1 : ch === 'O' ? 2 : 0; }));
+  T.node = P.tree; T.locked = false; T.marks = []; T.last = -1;
+  $('ptag').textContent = P.tag; $('ptitle').textContent = P.title; $('pgoal').textContent = P.goal;
+  fb('Noir joue. Clique sur l’intersection de ton choix.', '');
+  renderTsu();
+}
+function fb(t, cls) { const e = $('fb'); e.textContent = t; e.className = 'fb' + (cls ? ' ' + cls : ''); }
+function renderTsu() {
+  if (!T.pos) return;
+  const list = $('plist');
+  list.innerHTML = PROBS.map((p, i) => `<button data-i="${i}" aria-current="${i === T.idx}" class="${T.done.has(p.id) ? 'done' : ''}" aria-label="Problème ${i + 1}">${i + 1}</button>`).join('');
+  drawBoard($('tboard'), { n: 9, stones: T.pos.s, win: PROBS[T.idx].win, last: T.last, interactive: !T.locked, ghost: T.locked ? 0 : 1, marks: T.marks });
+}
+$('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadProb(+b.dataset.i); });
+function solved() {
+  T.locked = true; const P = PROBS[T.idx];
+  T.done.add(P.id);
+  try { localStorage.setItem('dojo-go-done', JSON.stringify([...T.done])); } catch (e) {}
+  fb('Correct ! ' + P.win_msg, 'ok'); renderTsu();
+}
+async function whiteReply(r) {
+  const id = T.id;
+  T.locked = true; renderTsu(); await sleep(450); if (id !== T.id) return false;
+  if (r === 'pass') { fb('Blanc ne peut plus rien faire et joue ailleurs. À toi.', ''); }
+  else { const m = idxOf(r, 9); play(T.pos, m, 2); T.last = m; }
+  T.locked = false; renderTsu(); return true;
+}
+onBoardClick($('tboard'), async i => {
+  if (T.locked || T.pos.s[i]) return;
+  const k = keyOf(i, 9), node = T.node, P = PROBS[T.idx];
+  if (play(T.pos.clone(), i, 1) < 0) { fb('Coup interdit (suicide ou ko).', 'ko'); return; }
+  play(T.pos, i, 1); T.last = i;
+  if (node.ok[k]) {
+    const nx = node.ok[k];
+    if (!nx.r) { solved(); return; }
+    fb('Bien vu… Blanc résiste.', '');
+    if (!(await whiteReply(nx.r))) return;
+    T.node = nx.n;
+    if (nx.r !== 'pass') fb('Bien. Continue !', '');
+  } else {
+    T.marks = [{ i, t: 'ko' }];
+    const ref = node.bad[k];
+    fb('Pas tout à fait…', 'ko');
+    if (ref) { await whiteReply(ref); }
+    T.locked = true; renderTsu();
+    fb((P.miss || 'Blanc s’en sort.') + ' Clique sur « Recommencer ».', 'ko');
+  }
+});
+$('retry').onclick = () => loadProb(T.idx);
+$('next').onclick = () => loadProb((T.idx + 1) % PROBS.length);
+$('sol').onclick = async () => {
+  loadProb(T.idx); const id = T.id; T.locked = true;
+  fb('Solution :', '');
+  let node = PROBS[T.idx].tree;
+  while (node) {
+    const k = Object.keys(node.ok)[0]; if (!k) break;
+    await sleep(600); if (id !== T.id) return;
+    const m = idxOf(k, 9); play(T.pos, m, 1); T.last = m; renderTsu();
+    const nx = node.ok[k]; if (!nx.r) break;
+    await sleep(600); if (id !== T.id) return;
+    if (nx.r !== 'pass') { const w = idxOf(nx.r, 9); play(T.pos, w, 2); T.last = w; renderTsu(); }
+    node = nx.n;
+  }
+  fb('Solution : ' + PROBS[T.idx].win_msg, 'ok');
+};
+
+/* ---------- rules diagrams ---------- */
+const RULES = [
+  { t: 'Libertés', d: 'Les libertés d’une pierre sont les intersections vides qui la touchent (points verts). Des pierres reliées par les lignes partagent leurs libertés.',
+    rows: ['.....', '..l..', '.lOl.', '..l..', '.....'] },
+  { t: 'Capture', d: 'Quand un groupe n’a plus aucune liberté, il est capturé et retiré du plateau. Ici, Noir capture la pierre blanche en jouant en 1.',
+    rows: ['.....', '..X..', '.XO1.', '..X..', '.....'] },
+  { t: 'Pas de suicide', d: 'Interdit de jouer un coup qui laisse son propre groupe sans liberté (croix)… sauf si ce coup capture d’abord des pierres adverses.',
+    rows: ['.....', '..O..', '.OkO.', '..O..', '.....'] },
+  { t: 'Le ko', d: 'Blanc vient de capturer avec la pierre ▲. Noir ne peut pas reprendre tout de suite en ✕ : il doit d’abord jouer ailleurs (une « menace de ko »).',
+    rows: ['.....', '.XO..', 'XTkO.', '.XO..', '.....'] },
+  { t: 'Deux yeux = vivant', d: 'Ce groupe noir a deux yeux séparés (points verts). Blanc ne peut remplir aucun des deux sans se suicider : le groupe est vivant pour toujours.',
+    rows: ['XlXlX', 'XXXXX', 'OOOOO', '.....', '.....'] },
+  { t: 'Fin et comptage', d: 'Après deux passes, chacun compte ses pierres et le territoire qu’il entoure (carrés). Ici Noir a 9 points et Blanc 16, plus 7,5 de komi.',
+    rows: ['..XO.', '..XO.', 'XXXO.', 'OOOO.', '.....'], terr: true }
+];
+function rulesInit() {
+  const box = $('rules');
+  box.innerHTML = RULES.map((r, i) => `<div class="rule"><svg class="board" id="rd${i}" role="img" aria-label="${r.t}"></svg><div><h3>${r.t}</h3><p>${r.d}</p></div></div>`).join('');
+  RULES.forEach((r, i) => {
+    const p = new Pos(5), marks = [];
+    r.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      const j = y * 5 + x;
+      p.s[j] = ch === 'X' ? 1 : ch === 'O' || ch === 'T' ? 2 : 0;
+      if (ch === 'l') marks.push({ i: j, t: 'lib' });
+      if (ch === 'k') marks.push({ i: j, t: 'ko' });
+      if (ch === 'T') marks.push({ i: j, t: 'tri' });
+      if (ch === '1') marks.push({ i: j, t: 'hint', label: '1' });
+    }));
+    drawBoard($('rd' + i), { n: 5, stones: p.s, marks, terr: r.terr ? areaTerr(p).terr : null });
+  });
+}
+
+/* ---------- persistence for live reloads ---------- */
+function save() {}
+window.claude?.hot?.snapshot?.(() => ({ size: G.size, human: G.human, level: G.level, moves: G.moves.slice(), tsu: T.idx }));
+function start(d) {
+  d = d || {};
+  if (d.size) { sSize.set(d.size); sColor.set(d.human); sLevel.set(d.level); }
+  rulesInit();
+  loadProb(Math.min(d.tsu || 0, PROBS.length - 1));
+  newGame(d.moves ? d : null);
+  const h = location.hash.slice(1);
+  if (h === 'tsu' || h === 'rules') show(h);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
