@@ -63,6 +63,24 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outlin
 .plist button[aria-current=true]{background:var(--ink);color:var(--bg)}
 .plist button.done::after{content:"";position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:50%;background:var(--good);border:2px solid var(--panel)}
 .tag{font:600 12px Inter,sans-serif;color:var(--accent-ink)}
+.plist button.ok::after,.plist button.ko::after{content:"";position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--panel)}
+.plist button.ok::after{background:var(--good)}.plist button.ko::after{background:var(--accent)}
+.lvl h3{margin-bottom:8px}.lvl+.lvl{margin-top:14px}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sdots{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+.sdots i{width:16px;height:16px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.sdots i.ok{background:var(--good);box-shadow:none}.sdots i.ko{background:var(--accent);box-shadow:none}
+.sdots i.cur{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+.donecard{background:var(--bg);border-radius:12px;padding:18px;border:2px solid var(--good);display:grid;gap:10px}
+.donecard p{margin:0}
+.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.kpis div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.kpis b{display:block;font:700 28px/1.1 "Zen Kaku Gothic New",Inter,sans-serif}
+.kpis span{font-size:13px;color:var(--mute)}
+.tstat{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px;margin-top:7px}
+.tstat em{font-style:normal;color:var(--mute);font-size:13px;text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.bar i{display:block;height:100%;background:var(--good)}
 .rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:22px}
 .rule{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start;padding:16px;border-radius:14px;background:var(--panel)}
 .rule svg{width:150px;height:auto}
@@ -126,22 +144,37 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outlin
   <section id="v-tsu" class="view" hidden>
     <div class="boardwrap"><svg id="tboard" class="board"></svg></div>
     <aside>
-      <div>
-        <h3>Problèmes</h3>
-        <div class="plist" id="plist"></div>
+      <div class="seg" id="tmode"><button data-v="0" aria-pressed="true">Série du jour</button><button data-v="1" aria-pressed="false">Bibliothèque</button></div>
+      <div id="shead">
+        <div class="shead"><h3 id="stitle">Série du jour</h3><span class="small" id="scount"></span></div>
+        <div class="sdots" id="sdots"></div>
       </div>
-      <div>
+      <div id="lib" hidden></div>
+      <div id="pinfo">
         <div class="tag" id="ptag"></div>
         <h2 id="ptitle"></h2>
         <p class="sub" id="pgoal"></p>
       </div>
-      <div class="fb" id="fb">Noir joue. Clique sur l'intersection de ton choix.</div>
-      <div class="row">
+      <div class="fb" id="fb"></div>
+      <div class="row" id="pbtns">
         <button class="b" id="retry">Recommencer</button>
         <button class="b" id="sol">Solution</button>
       </div>
       <button class="b primary" id="next">Problème suivant</button>
-      <p class="small">Les tsumego de capture ont été vérifiés par un solveur : chaque défense blanche est la plus coriace possible.</p>
+      <div class="donecard" id="done" hidden>
+        <h2 id="dtitle">Série terminée</h2>
+        <p id="dtext"></p>
+        <button class="b primary" id="more">Encore 10 problèmes</button>
+      </div>
+      <div>
+        <h3>Ta progression</h3>
+        <div class="kpis">
+          <div><b id="kstreak">0</b><span>jour(s) d’affilée</span></div>
+          <div><b id="ksolved">0</b><span>problèmes réussis sur <span id="ktotal">0</span></span></div>
+        </div>
+        <div id="tstats"></div>
+      </div>
+      <p class="small">Chaque problème est vérifié par un solveur : il n’a qu’une bonne première réponse, et Blanc défend toujours au mieux. Ta progression reste dans ce navigateur.</p>
     </aside>
   </section>
 
@@ -161,6 +194,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outlin
 
 <script src="engine.js"></script>
 <script src="problems.js"></script>
+<script src="srs.js"></script>
 <script>
 {
 const KOMI = 7.5, LETTERS = 'ABCDEFGHJKLMNOPQRST';
@@ -438,70 +472,170 @@ function scoreNow() {
   renderGame(); save();
 }
 
-/* ---------- tsumego ---------- */
-const PROBS = window.PROBLEMS;
-const T = { idx: 0, pos: null, node: null, done: new Set(), locked: false, marks: [], last: -1, id: 0 };
-try { const d = JSON.parse(localStorage.getItem('dojo-go-done') || '[]'); d.forEach(x => T.done.add(x)); } catch (e) {}
+/* ---------- tsumego : série du jour, bibliothèque, progression ---------- */
+const PROBS = window.PROBLEMS, THEMES = window.THEMES || [];
+const byId = new Map(PROBS.map((p, i) => [p.id, Object.assign(p, { num: i + 1 })]));
+const STORE = 'dojo-go-v2';
+let ST = SRS.empty();
+try { const raw = localStorage.getItem(STORE); if (raw) ST = Object.assign(SRS.empty(), JSON.parse(raw)); } catch (e) {}
+function persist() { try { localStorage.setItem(STORE, JSON.stringify(ST)); } catch (e) {} }
+
+const T = { mode: 0, cur: null, pos: null, node: null, locked: false, marks: [], last: -1, id: 0, counted: false, finished: false };
 const keyOf = (i, n) => (i % n) + ',' + ((i / n) | 0);
 const idxOf = (k, n) => { const [x, y] = k.split(',').map(Number); return y * n + x; };
+const sMode = seg('tmode', 0, v => { T.mode = v; v === 0 ? openSeries() : openLibrary(); });
 
-function loadProb(i) {
-  T.id++; T.idx = i; const P = PROBS[i];
+function fb(t, cls) { const e = $('fb'); e.textContent = t; e.className = 'fb' + (cls ? ' ' + cls : ''); }
+
+function series() {
+  const d = SRS.today();
+  if (!ST.series || ST.series.date !== d) { ST.series = SRS.buildSeries(ST, PROBS, d); ST.series.done = []; persist(); }
+  return ST.series;
+}
+
+function loadProb(id) {
+  const P = byId.get(id); if (!P) return;
+  T.id++; T.cur = id; T.counted = false; T.finished = false;
   T.pos = new Pos(9);
   P.rows.forEach((r, y) => [...r].forEach((ch, x) => { T.pos.s[y * 9 + x] = ch === 'X' ? 1 : ch === 'O' ? 2 : 0; }));
   T.node = P.tree; T.locked = false; T.marks = []; T.last = -1;
-  $('ptag').textContent = P.tag; $('ptitle').textContent = P.title; $('pgoal').textContent = P.goal;
-  fb('Noir joue. Clique sur l’intersection de ton choix.', '');
+  $('ptag').textContent = `${P.levelName} · ${P.themeName}`;
+  $('ptitle').textContent = `Problème ${P.num}`;
+  $('pgoal').textContent = P.goal;
+  const c = ST.cards[id];
+  fb(c ? (c.lastOk ? 'Déjà réussi une fois. Noir joue.' : 'Raté la dernière fois : à toi de prendre ta revanche. Noir joue.') : 'Noir joue. Touche l’intersection de ton choix.', '');
   renderTsu();
 }
-function fb(t, cls) { const e = $('fb'); e.textContent = t; e.className = 'fb' + (cls ? ' ' + cls : ''); }
+
+/* First finish of a loaded problem: counts for the series and, once a day, for the schedule. */
+function finish(ok) {
+  if (T.counted) return;
+  T.counted = true; T.finished = true;
+  const d = SRS.today(), c = ST.cards[T.cur];
+  if (!(c && c.last === d)) SRS.record(ST, T.cur, ok, d);
+  if (T.mode === 0) {
+    const s = series();
+    if (s.ids[s.index] === T.cur) { SRS.seriesResult(s, T.cur, ok); s.done[s.index] = ok; }
+  }
+  persist();
+}
+
 function renderTsu() {
   if (!T.pos) return;
-  const list = $('plist');
-  list.innerHTML = PROBS.map((p, i) => `<button data-i="${i}" aria-current="${i === T.idx}" class="${T.done.has(p.id) ? 'done' : ''}" aria-label="Problème ${i + 1}">${i + 1}</button>`).join('');
-  drawBoard($('tboard'), { n: 9, stones: T.pos.s, win: PROBS[T.idx].win, last: T.last, interactive: !T.locked, ghost: T.locked ? 0 : 1, marks: T.marks });
+  const inSeries = T.mode === 0, s = inSeries ? series() : null, over = inSeries && s.index >= s.ids.length;
+  $('shead').hidden = !inSeries; $('lib').hidden = inSeries;
+  $('pinfo').hidden = over; $('fb').hidden = over; $('pbtns').hidden = over; $('next').hidden = over; $('done').hidden = !over;
+  if (inSeries) {
+    $('stitle').textContent = s.bonus ? 'Série bonus' : 'Série du jour';
+    $('scount').textContent = over ? 'terminée' : `${s.index + 1} / ${s.ids.length}`;
+    $('sdots').innerHTML = s.ids.map((id, i) => `<i class="${s.done[i] === true ? 'ok' : s.done[i] === false ? 'ko' : ''}${i === s.index && !over ? ' cur' : ''}" title="Problème ${byId.get(id).num}"></i>`).join('');
+    $('next').textContent = s.index + 1 >= s.ids.length ? 'Terminer la série' : 'Problème suivant';
+    $('next').disabled = !T.finished;
+    if (over) renderDone(s);
+  } else {
+    $('next').textContent = 'Problème suivant'; $('next').disabled = false;
+    $('lib').innerHTML = [1, 2, 3].map(l => {
+      const ps = PROBS.filter(p => p.level === l);
+      return `<div class="lvl"><h3>${ps[0].levelName}</h3><div class="plist">${ps.map(p => {
+        const c = ST.cards[p.id];
+        return `<button data-id="${p.id}" aria-current="${p.id === T.cur}" class="${c ? (c.lastOk ? 'ok' : 'ko') : ''}" title="${p.themeName}">${p.num}</button>`;
+      }).join('')}</div></div>`;
+    }).join('');
+  }
+  renderStats();
+  drawBoard($('tboard'), { n: 9, stones: T.pos.s, win: byId.get(T.cur).win, last: T.last, interactive: !T.locked && !over, ghost: T.locked || over ? 0 : 1, marks: T.marks });
 }
-$('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadProb(+b.dataset.i); });
-function solved() {
-  T.locked = true; const P = PROBS[T.idx];
-  T.done.add(P.id);
-  try { localStorage.setItem('dojo-go-done', JSON.stringify([...T.done])); } catch (e) {}
-  fb('Correct ! ' + P.win_msg, 'ok'); renderTsu();
+
+function renderDone(s) {
+  const ids = Object.keys(s.results), ok = ids.filter(id => s.results[id]).length, ko = ids.length - ok;
+  $('dtitle').textContent = ok === ids.length ? 'Sans faute !' : 'Série terminée';
+  let t = `${ok} sur ${ids.length} réussis du premier coup.`;
+  if (ko) t += ` ${ko === 1 ? 'Le problème raté reviendra' : 'Les ' + ko + ' problèmes ratés reviendront'} demain.`;
+  t += ' Une nouvelle série t’attend demain.';
+  $('dtext').textContent = t;
+  const left = PROBS.filter(p => !s.ids.includes(p.id)).length;
+  $('more').hidden = left === 0;
 }
+
+function renderStats() {
+  const d = SRS.today(), st = SRS.themeStats(ST, PROBS);
+  $('kstreak').textContent = SRS.streak(ST, d);
+  $('ksolved').textContent = PROBS.filter(p => ST.cards[p.id] && ST.cards[p.id].ok > 0).length;
+  $('ktotal').textContent = PROBS.length;
+  $('tstats').innerHTML = THEMES.map(th => {
+    const t = st[th.kind] || { total: 0, seen: 0, ok: 0 };
+    const rate = t.seen ? Math.round(100 * t.ok / t.seen) : 0;
+    return `<div class="tstat"><span>${th.name}</span><div class="bar"><i style="width:${rate}%"></i></div><em>${t.seen ? rate + ' %' : 'à venir'}</em></div>`;
+  }).join('');
+}
+
+function openSeries() {
+  const s = series();
+  if (s.index < s.ids.length) loadProb(s.ids[s.index]);
+  else { if (!T.cur) loadProb(s.ids[s.ids.length - 1]); renderTsu(); }
+}
+function openLibrary() { if (!T.cur) loadProb(PROBS[0].id); else loadProb(T.cur); }
+
+$('lib').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) loadProb(b.dataset.id); });
+
 async function whiteReply(r) {
   const id = T.id;
   T.locked = true; renderTsu(); await sleep(450); if (id !== T.id) return false;
-  if (r === 'pass') { fb('Blanc ne peut plus rien faire et joue ailleurs. À toi.', ''); }
+  if (r === 'pass') fb('Blanc ne peut plus rien faire et joue ailleurs. À toi.', '');
   else { const m = idxOf(r, 9); play(T.pos, m, 2); T.last = m; }
   T.locked = false; renderTsu(); return true;
 }
 onBoardClick($('tboard'), async i => {
   if (T.locked || T.pos.s[i]) return;
-  const k = keyOf(i, 9), node = T.node, P = PROBS[T.idx];
+  const k = keyOf(i, 9), node = T.node, P = byId.get(T.cur);
   if (play(T.pos.clone(), i, 1) < 0) { fb('Coup interdit (suicide ou ko).', 'ko'); return; }
   play(T.pos, i, 1); T.last = i;
   if (node.ok[k]) {
     const nx = node.ok[k];
-    if (!nx.r) { solved(); return; }
+    if (!nx.r) {
+      const again = T.counted;
+      finish(true); T.locked = true;
+      fb((again ? 'Bien joué, mais le premier essai reste compté. ' : 'Correct ! ') + P.win_msg, 'ok');
+      renderTsu(); return;
+    }
     fb('Bien vu… Blanc résiste.', '');
     if (!(await whiteReply(nx.r))) return;
     T.node = nx.n;
     if (nx.r !== 'pass') fb('Bien. Continue !', '');
   } else {
     T.marks = [{ i, t: 'ko' }];
-    const ref = node.bad[k];
     fb('Pas tout à fait…', 'ko');
-    if (ref) { await whiteReply(ref); }
-    T.locked = true; renderTsu();
-    fb((P.miss || 'Blanc s’en sort.') + ' Clique sur « Recommencer ».', 'ko');
+    const ref = node.bad[k];
+    if (ref) await whiteReply(ref);
+    finish(false); T.locked = true;
+    fb(P.miss + (T.mode === 0 ? ' Ce problème reviendra en fin de série.' : '') + ' Tu peux recommencer ou voir la solution.', 'ko');
+    renderTsu();
   }
 });
-$('retry').onclick = () => loadProb(T.idx);
-$('next').onclick = () => loadProb((T.idx + 1) % PROBS.length);
+$('retry').onclick = () => { const was = T.counted; loadProb(T.cur); T.counted = was; T.finished = was; renderTsu(); };
+$('next').onclick = () => {
+  if (T.mode === 0) {
+    const s = series(); if (!T.finished) return;
+    s.index++; persist();
+    if (s.index < s.ids.length) loadProb(s.ids[s.index]); else renderTsu();
+  } else {
+    const i = PROBS.findIndex(p => p.id === T.cur);
+    loadProb(PROBS[(i + 1) % PROBS.length].id);
+  }
+};
+$('more').onclick = () => {
+  const d = SRS.today(), seenToday = new Set(PROBS.filter(p => ST.cards[p.id] && ST.cards[p.id].last === d).map(p => p.id));
+  (ST.series.ids || []).forEach(id => seenToday.add(id));
+  ST.series = SRS.buildSeries(ST, PROBS, d, seenToday); ST.series.done = []; persist();
+  if (ST.series.ids.length) loadProb(ST.series.ids[0]); else renderTsu();
+};
 $('sol').onclick = async () => {
-  loadProb(T.idx); const id = T.id; T.locked = true;
-  fb('Solution :', '');
-  let node = PROBS[T.idx].tree;
+  const was = T.counted;
+  loadProb(T.cur); T.counted = was;
+  finish(false);
+  const id = T.id; T.locked = true;
+  fb('Solution :', ''); renderTsu();
+  let node = byId.get(T.cur).tree;
   while (node) {
     const k = Object.keys(node.ok)[0]; if (!k) break;
     await sleep(600); if (id !== T.id) return;
@@ -511,8 +645,9 @@ $('sol').onclick = async () => {
     if (nx.r !== 'pass') { const w = idxOf(nx.r, 9); play(T.pos, w, 2); T.last = w; renderTsu(); }
     node = nx.n;
   }
-  fb('Solution : ' + PROBS[T.idx].win_msg, 'ok');
+  fb('Solution : ' + byId.get(T.cur).win_msg, 'ok');
 };
+function tsuInit() { openSeries(); }
 
 /* ---------- rules diagrams ---------- */
 const RULES = [
@@ -548,12 +683,12 @@ function rulesInit() {
 
 /* ---------- persistence for live reloads ---------- */
 function save() {}
-window.claude?.hot?.snapshot?.(() => ({ size: G.size, human: G.human, level: G.level, moves: G.moves.slice(), tsu: T.idx }));
+window.claude?.hot?.snapshot?.(() => ({ size: G.size, human: G.human, level: G.level, moves: G.moves.slice() }));
 function start(d) {
   d = d || {};
   if (d.size) { sSize.set(d.size); sColor.set(d.human); sLevel.set(d.level); }
   rulesInit();
-  loadProb(Math.min(d.tsu || 0, PROBS.length - 1));
+  tsuInit();
   newGame(d.moves ? d : null);
   const h = location.hash.slice(1);
   if (h === 'tsu' || h === 'rules') show(h);
