@@ -1,38 +1,85 @@
-/* Construit problems.js : minimise les positions trouvées, recalcule les arbres de solution
-   avec le solveur et ajoute les problèmes de vie et de mort écrits à la main. */
-const S=require('./solver.js');const fs=require('fs');
-const found=JSON.parse(fs.readFileSync(__dirname+'/found.json'));
-function check(rows,t,d){const r=S.run(rows,t,d);return r.dn<=d&&Object.keys(r.tree.ok).length===1?r:null;}
-function minimize(rows,t,d){const base=check(rows,t,d);const mv=Object.keys(base.tree.ok)[0];
- let cur=rows.slice();
- for(let y=0;y<9;y++)for(let x=0;x<9;x++)if(cur[y][x]==='X'){const tr=cur.slice();tr[y]=tr[y].slice(0,x)+'.'+tr[y].slice(x+1);const r=check(tr,t,d);if(r&&Object.keys(r.tree.ok)[0]===mv&&r.dn===base.dn)cur=tr;}
- return cur;}
-function win(rows){let x0=9,y0=9,x1=0,y1=0;rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.'){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}}));
- x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(8,x1+1);y1=Math.min(8,y1+1);
- while(x1-x0<5){if(x0>0)x0--;if(x1-x0<5&&x1<8)x1++;} while(y1-y0<4){if(y0>0)y0--;if(y1-y0<4&&y1<8)y1++;}
- return [x0,y0,x1,y1];}
-const probs=[];
-function addCap(id,tag,title,goal,rows,t,d,win_msg,miss){rows=minimize(rows,t,d);const r=check(rows,t,d);console.log(id,r.dn,Object.keys(r.tree.ok));console.log(rows.join('\n'));probs.push({id,tag,title,goal,rows,win:win(rows),tree:r.tree,win_msg,miss});}
-addCap('edge','Capture · facile','Vers le bord','Noir joue et capture la pierre blanche.',
- [".........","..XO.....","...X.....",".........",".........",".........",".........",".........","........."],[[3,1]],4,
- 'En faisant atari du côté du centre, tu pousses Blanc contre le bord, où il manque de libertés.','Blanc s’échappe vers le centre : fais atari de l’autre côté.');
-const dbl=found.dbl[0];
-addCap('double','Capture · facile','Double atari','Noir joue et capture au moins une pierre blanche.',dbl.rows,dbl.targets,3,
- 'Un seul coup met deux pierres en atari : Blanc ne peut en sauver qu’une.','Cherche un coup qui menace les deux pierres à la fois.');
-const n1=found.net[0];
-addCap('net1','Capture · moyen','Le filet','Noir joue et capture la pierre blanche.',n1.rows,n1.targets,4,
- 'C’est un filet (geta) : au lieu de faire atari, tu fermes la sortie en diagonale. Blanc est pris quoi qu’il fasse.','Un atari direct laisse Blanc courir. Essaie de bloquer sa sortie sans le toucher.');
-const n2=found.net[1];
-addCap('net2','Capture · moyen','Filet, deuxième essai','Noir joue et capture la pierre blanche.',n2.rows,n2.targets,4,
- 'Encore un filet : le bon coup ne touche pas la pierre blanche, mais toutes ses fuites sont coupées.','Blanc s’en sort. Regarde dans quelle direction il veut fuir.');
-// manual life & death
-const kill=["...OX....","OOOOX....","XXXXX....",".........",".........",".........",".........",".........","........."];
-probs.push({id:'kill3',tag:'Vie et mort · facile',title:'Le point vital',goal:'Noir joue et tue le groupe blanc.',rows:kill,win:[0,0,5,4],
- tree:{ok:{'1,0':{r:null}},bad:{'0,0':'1,0','2,0':'1,0'}},
- win_msg:'Le milieu d’un « trois en ligne » est son point vital : Blanc ne pourra plus faire qu’un seul œil.',miss:'Blanc prend le milieu et se fait deux yeux.'});
-const live=[".........","OO.......","XXO......",".XO......",".XO......",".XO......","XXO......","OO.......","........."];
-probs.push({id:'live3',tag:'Vie et mort · facile',title:'Deux yeux',goal:'Noir joue et fait vivre son groupe.',rows:live,win:[0,0,4,8],
- tree:{ok:{'0,4':{r:null}},bad:{'0,3':'0,4','0,5':'0,4'}},
- win_msg:'En jouant au milieu, Noir divise son espace en deux yeux : le groupe est vivant.',miss:'Blanc joue au point vital : Noir n’aura qu’un œil.'});
-fs.writeFileSync(__dirname+'/../problems.js','/* Généré par tools/build-problems.js — ne pas modifier à la main. */\nwindow.PROBLEMS = '+JSON.stringify(probs,null,1)+';\n');
-console.log(probs.length+' problèmes écrits dans problems.js');
+/* Construit problems.js à partir des positions trouvées par tools/generate.js
+   (tools/found/<thème>.json) : choisit des problèmes répartis du plus simple au plus
+   long, leur donne un niveau, un titre et des explications. */
+const fs = require('fs'), path = require('path');
+
+const THEMES = [
+  { kind: 'capture1', level: 1, take: 5, name: 'Capturer',
+    goal: 'Un groupe blanc n’a plus qu’une liberté. Capture-le.',
+    win: 'Une pierre sans liberté est retirée du plateau : elle devient ton prisonnier.',
+    miss: 'Ce coup ne capture rien. Cherche le groupe blanc qui n’a plus qu’une seule liberté.' },
+  { kind: 'bord', level: 1, take: 4, name: 'Vers le bord',
+    goal: 'Noir joue et capture la pierre blanche.',
+    win: 'En faisant atari du côté du centre, tu pousses Blanc contre le bord, où il manque de libertés.',
+    miss: 'Blanc s’échappe vers le centre. Fais atari de l’autre côté.' },
+  { kind: 'double', level: 1, take: 4, name: 'Double atari',
+    goal: 'Noir joue et capture une pierre blanche.',
+    win: 'Un seul coup met deux pierres en atari : Blanc ne peut en sauver qu’une.',
+    miss: 'Cherche un coup qui menace les deux pierres à la fois.' },
+  { kind: 'echelle', level: 2, take: 4, name: 'Échelle',
+    goal: 'Noir joue et capture la pierre blanche.',
+    win: 'C’est une échelle (shicho) : chaque atari force Blanc à fuir en zigzag jusqu’à ce qu’il soit pris.',
+    miss: 'Blanc s’échappe. Fais atari du côté qui le pousse vers tes pierres et le bord.' },
+  { kind: 'filet', level: 2, take: 5, name: 'Filet',
+    goal: 'Noir joue et capture la pierre blanche.',
+    win: 'C’est un filet (geta) : au lieu de faire atari, tu fermes la sortie. Blanc est pris quoi qu’il fasse.',
+    miss: 'Un atari direct laisse Blanc courir. Essaie de bloquer sa sortie sans le toucher.' },
+  { kind: 'snap', level: 2, take: 3, name: 'Prise en retour',
+    goal: 'Noir joue et capture des pierres blanches.',
+    win: 'Tu sacrifies une pierre : Blanc la prend, mais il se retrouve lui-même en atari et tu reprends tout.',
+    miss: 'Un atari ordinaire ne suffit pas. Ose sacrifier une pierre là où Blanc devra la prendre.' },
+  { kind: 'tuer', level: 3, take: 6, name: 'Tuer',
+    goal: 'Noir joue et tue le groupe blanc.',
+    win: 'Blanc ne peut plus faire deux yeux : son groupe est mort.',
+    miss: 'Blanc se fait deux yeux. Cherche le point vital de son espace.' },
+  { kind: 'vivre', level: 3, take: 6, name: 'Vivre',
+    goal: 'Noir joue et fait vivre son groupe.',
+    win: 'Ton groupe aura forcément deux yeux : il est vivant.',
+    miss: 'Blanc occupe le point vital et ton groupe n’aura qu’un œil.' }
+];
+const LEVELS = ['', 'Débutant', 'Intermédiaire', 'Vie et mort'];
+
+const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+function windowOf(rows, extra) {
+  let x0 = 9, y0 = 9, x1 = -1, y1 = -1;
+  const add = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') add(x, y); }));
+  (extra || []).forEach(([x, y]) => add(x, y));
+  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(8, x1 + 1); y1 = Math.min(8, y1 + 1);
+  while (x1 - x0 < 4) { if (x0 > 0) x0--; if (x1 - x0 < 4 && x1 < 8) x1++; }
+  while (y1 - y0 < 4) { if (y0 > 0) y0--; if (y1 - y0 < 4 && y1 < 8) y1++; }
+  return [x0, y0, x1, y1];
+}
+/* every point that appears in the answer tree, so that the crop shows all of them */
+function treePoints(node, out = []) {
+  const add = k => { if (k && k !== 'pass') out.push(k.split(',').map(Number)); };
+  for (const [k, nx] of Object.entries(node.ok)) { add(k); add(nx.r); if (nx.n) treePoints(nx.n, out); }
+  for (const [k, w] of Object.entries(node.bad)) { add(k); add(w); }
+  return out;
+}
+/* pick `take` items spread over the list sorted from simplest to longest */
+function spread(list, take) {
+  const sorted = list.slice().sort((a, b) => a.depth - b.depth || Object.keys(a.tree.bad).length - Object.keys(b.tree.bad).length);
+  if (sorted.length <= take) return sorted;
+  const out = [];
+  for (let k = 0; k < take; k++) out.push(sorted[Math.round(k * (sorted.length - 1) / (take - 1))]);
+  return out;
+}
+
+const probs = [];
+for (const th of THEMES) {
+  const file = path.join(__dirname, 'found', th.kind + '.json');
+  if (!fs.existsSync(file)) { console.warn('manquant : ' + file); continue; }
+  const chosen = spread(JSON.parse(fs.readFileSync(file)), th.take);
+  chosen.forEach((c, k) => probs.push({
+    id: th.kind + '-' + hash(c.rows.join('')),
+    theme: th.kind, themeName: th.name, level: th.level, levelName: LEVELS[th.level],
+    title: th.name + ' ' + (k + 1), goal: th.goal, win_msg: th.win, miss: th.miss,
+    rows: c.rows, win: windowOf(c.rows, (c.zone || []).concat(treePoints(c.tree))), depth: c.depth, tree: c.tree
+  }));
+}
+fs.writeFileSync(path.join(__dirname, '..', 'problems.js'),
+  '/* Généré par tools/build-problems.js — ne pas modifier à la main. */\nwindow.PROBLEMS = ' + JSON.stringify(probs) + ';\n' +
+  'window.THEMES = ' + JSON.stringify(THEMES.map(t => ({ kind: t.kind, name: t.name, level: t.level }))) + ';\n');
+const byLevel = [1, 2, 3].map(l => probs.filter(p => p.level === l).length);
+console.log(`${probs.length} problèmes écrits dans problems.js (niveaux : ${byLevel.join(' / ')})`);

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Prototype de logiciel pour (ré)apprendre le go : partie contre une IA, tsumego, règles.",
   "scripts": {
-    "test": "node tools/test-engine.js",
+    "test": "node tools/test-engine.js && node tools/test-problems.js && node tools/test-srs.js",
     "problems": "node tools/build-problems.js",
     "generate": "node tools/generate.js"
   }
