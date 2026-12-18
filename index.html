@@ -327,7 +327,7 @@ function renderGame() {
 function newGame(saved) {
   G.id++; G.size = sSize.get(); G.human = sColor.get(); G.level = sLevel.get();
   G.pos = new Pos(G.size); G.hist = [G.pos.clone()]; G.moves = []; G.over = false; G.thinking = false;
-  G.scoring = false; G.dead = new Set(); G.marks = []; G.lowStreak = 0; G.showTerr = false; G.own = null;
+  G.scoring = false; G.dead = new Set(); G.endNote = ''; G.marks = []; G.lowStreak = 0; G.showTerr = false; G.own = null;
   $('hintlist').hidden = true; $('prog').hidden = true; setMeter(.5);
   if (saved && saved.moves) for (const m of saved.moves) doMove(m, true);
   if (G.pos.passes >= 2) { endGame(); return; }
@@ -361,6 +361,19 @@ function runSearch(pos, playouts, id) {
 async function botMove() {
   const id = G.id, bot = 3 - G.human;
   G.thinking = true; status("L'IA réfléchit…"); renderGame();
+  // Pass when the game is decided: after the player's pass, or once everything is played.
+  if (G.pos.passes > 0 || G.moves.length >= G.size * G.size * .4) {
+    await sleep(30);
+    const d = shouldPass(G.pos, KOMI, 400);
+    if (id !== G.id) return;
+    if (d.pass) {
+      G.thinking = false;
+      doMove(PASS);
+      if (G.pos.passes >= 2) { G.endNote = 'L’IA passe aussi : la partie est terminée. '; endGame(d.est); return; }
+      status("L'IA passe : pour elle, tout est joué. Passe aussi pour compter les points, ou continue à jouer.");
+      renderGame(); save(); return;
+    }
+  }
   const s = await runSearch(G.pos, LEVELS[G.level], id);
   if (!s || id !== G.id) return;
   const ranked = s.best(), best = ranked[0];
@@ -395,7 +408,7 @@ $('undo').onclick = () => {
   if (G.thinking) return;
   G.id++;
   let k = 0;
-  if (G.over || G.scoring) { G.over = false; G.scoring = false; }
+  if (G.over || G.scoring) { G.over = false; G.scoring = false; G.endNote = ''; }
   do { G.moves.pop(); G.hist.pop(); k++; } while (G.moves.length && G.hist[G.hist.length - 1].toPlay !== G.human);
   G.pos = G.hist[G.hist.length - 1].clone(); G.marks = []; G.showTerr = false; G.lowStreak = 0;
   status('Coup annulé. À toi.'); renderGame(); save();
@@ -423,42 +436,19 @@ $('terrb').onclick = () => {
 $('newg').onclick = () => newGame();
 
 /* ---------- end of game & scoring ---------- */
-function endGame() {
+function endGame(est) {
   G.over = true; G.scoring = true; G.thinking = false;
-  const own = ownership(G.pos, 500), n = G.size, seen = new Set();
-  G.dead = new Set();
-  for (let i = 0; i < n * n; i++) {
-    const c = G.pos.s[i]; if (!c || seen.has(i)) continue;
-    const g = groupOf(G.pos, i); let sum = 0;
-    for (const j of g) { seen.add(j); sum += own[j]; }
-    sum /= g.length;
-    if ((c === 1 && sum < -.2) || (c === 2 && sum > .2)) for (const j of g) G.dead.add(j);
-  }
+  G.dead = new Set((est || estimateScore(G.pos, KOMI, 500)).dead);
   scoreNow();
 }
 function toggleDead(i) {
+  G.endNote = '';
   if (!G.pos.s[i]) return;
   const g = groupOf(G.pos, i), isDead = G.dead.has(i);
   for (const j of g) isDead ? G.dead.delete(j) : G.dead.add(j);
   scoreNow();
 }
-function areaTerr(p) {
-  const N = p.g.N, terr = new Int8Array(N), seen = new Uint8Array(N);
-  let b = 0, w = 0;
-  for (let i = 0; i < N; i++) {
-    if (p.s[i] === 1) b++; else if (p.s[i] === 2) w++;
-    else if (!seen[i]) {
-      const reg = [i], border = new Set(); seen[i] = 1;
-      for (let t = 0; t < reg.length; t++) for (const k of p.g.nb[reg[t]]) {
-        if (p.s[k]) border.add(p.s[k]); else if (!seen[k]) { seen[k] = 1; reg.push(k); }
-      }
-      const owner = border.size === 1 ? [...border][0] : 0;
-      for (const j of reg) terr[j] = owner === 1 ? 1 : owner === 2 ? -1 : 0;
-      if (owner === 1) b += reg.length; else if (owner === 2) w += reg.length;
-    }
-  }
-  return { terr, b, w };
-}
+const areaTerr = areaCount;
 function scoreNow() {
   const p = G.pos.clone();
   for (const j of G.dead) p.s[j] = 0;
@@ -467,7 +457,7 @@ function scoreNow() {
   const diff = b - (w + KOMI), win = diff > 0 ? 1 : 2;
   const pts = Math.abs(diff).toString().replace('.', ',');
   G.result = `${nameOf(win)} gagne de ${pts} points (Noir ${b}, Blanc ${w} + 7,5).`;
-  status(`${G.result}${win === G.human ? ' Bravo !' : ''} Clique sur un groupe pour corriger les pierres mortes.`);
+  status(`${G.endNote || ''}${G.result}${win === G.human ? ' Bravo !' : ''} Clique sur un groupe pour corriger les pierres mortes, ou sur « Annuler » pour reprendre la partie.`);
   setMeter(win === 1 ? 1 : 0);
   renderGame(); save();
 }

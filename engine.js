@@ -265,4 +265,56 @@ function ownership(pos, runs) {
   return own;
 }
 
-if (typeof module !== 'undefined') module.exports = { PASS, Pos, play, legal, libCount, groupOf, isEye, areaScore, Search, ownership, geo };
+/* Area count: stones plus empty regions bordered by a single colour.
+   terr[i] = 1 for Black, -1 for White, 0 for neutral. */
+function areaCount(p) {
+  const N = p.g.N, terr = new Int8Array(N), seen = new Uint8Array(N);
+  let b = 0, w = 0;
+  for (let i = 0; i < N; i++) {
+    if (p.s[i] === 1) b++; else if (p.s[i] === 2) w++;
+    else if (!seen[i]) {
+      const reg = [i], border = new Set(); seen[i] = 1;
+      for (let t = 0; t < reg.length; t++) for (const k of p.g.nb[reg[t]]) {
+        if (p.s[k]) border.add(p.s[k]); else if (!seen[k]) { seen[k] = 1; reg.push(k); }
+      }
+      const owner = border.size === 1 ? [...border][0] : 0;
+      for (const j of reg) terr[j] = owner === 1 ? 1 : owner === 2 ? -1 : 0;
+      if (owner === 1) b += reg.length; else if (owner === 2) w += reg.length;
+    }
+  }
+  return { terr, b, w };
+}
+
+/* Final score estimate: dead stones are guessed from the ownership of many playouts,
+   removed, then the area is counted. `unsettled` counts empty points and stones whose
+   owner is still unclear. diff > 0 means Black wins. */
+function estimateScore(pos, komi, runs = 400) {
+  const own = ownership(pos, runs), N = pos.g.N, dead = new Set(), seen = new Uint8Array(N);
+  let unsettled = 0;
+  for (let i = 0; i < N; i++) {
+    const c = pos.s[i];
+    if (!c) { if (Math.abs(own[i]) < .5) unsettled++; continue; }
+    if (seen[i]) continue;
+    const g = groupOf(pos, i); let sum = 0;
+    for (const j of g) { seen[j] = 1; sum += own[j]; }
+    sum /= g.length;
+    if ((c === 1 && sum < -.2) || (c === 2 && sum > .2)) for (const j of g) dead.add(j);
+    if (Math.abs(sum) < .6) unsettled += g.length;
+  }
+  const q = pos.clone();
+  for (const j of dead) q.s[j] = 0;
+  const { terr, b, w } = areaCount(q);
+  return { own, dead, terr, b, w, diff: b - w - komi, unsettled };
+}
+
+/* Should the player to move pass? Yes when it wins on the estimated final score and
+   either the opponent has just passed (the game ends there) or nothing is left to play. */
+function shouldPass(pos, komi, runs = 400) {
+  const me = pos.toPlay, est = estimateScore(pos, komi, runs);
+  const winning = me === 1 ? est.diff > 0 : est.diff < 0;
+  if (!winning) return { pass: false, est };
+  if (pos.passes > 0) return { pass: true, est, reason: 'fin' };
+  return { pass: est.unsettled <= Math.max(1, Math.round(pos.g.N / 40)), est, reason: 'joué' };
+}
+
+if (typeof module !== 'undefined') module.exports = { PASS, Pos, play, legal, libCount, groupOf, isEye, areaScore, areaCount, estimateScore, shouldPass, Search, ownership, geo };
