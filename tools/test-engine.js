@@ -1,6 +1,6 @@
 /* Tests rapides du moteur de règles : node tools/test-engine.js */
 const assert = require('assert');
-const { Pos, play, PASS, Search, areaScore } = require('../engine.js');
+const { Pos, play, PASS, Search, areaScore, shouldPass, estimateScore } = require('../engine.js');
 const xy = (x, y) => y * 9 + x;
 
 // Capture d'une pierre et ko
@@ -34,5 +34,21 @@ const search = new Search(new Pos(9), 7.5);
 for (let i = 0; i < 500; i++) search.step();
 const best = search.best()[0];
 assert.ok(best.move >= 0 && best.move < 81, 'coup de l’IA sur le plateau');
+
+// Fin de partie : l'IA passe quand l'adversaire a passé et qu'elle gagne,
+// même s'il reste des pierres mortes dans son territoire ; jamais quand elle perd.
+const END = ['X...XX...', '..XX.OX..', 'OOOXXOOO.', '...OOOX..', '.OOX.OO..', '.O.OOXO..', 'OO.XXXO..', 'XO....X..', '.........'];
+const endPos = toPlay => { const p = new Pos(9); END.forEach((r, y) => [...r].forEach((c, x) => { p.s[y * 9 + x] = c === 'X' ? 1 : c === 'O' ? 2 : 0; })); p.toPlay = toPlay; p.passes = 1; return p; };
+for (let k = 0; k < 3; k++) {
+  const d = shouldPass(endPos(2), 7.5);
+  assert.ok(d.pass, 'Blanc gagne et Noir a passé : Blanc passe');
+  assert.ok(d.est.dead.size > 0, 'les pierres noires mortes sont repérées');
+  assert.ok(!shouldPass(endPos(1), 7.5).pass, 'Noir perd : il ne passe pas');
+}
+const big = new Pos(9);
+for (let y = 0; y < 9; y++) { big.s[y * 9 + 5] = 1; big.s[y * 9 + 6] = 2; }
+big.toPlay = 2; big.passes = 1;
+assert.ok(!shouldPass(big, 7.5).pass, 'Blanc perd nettement : il continue');
+assert.ok(estimateScore(big, 7.5).diff > 0);
 
 console.log('Tous les tests passent.');

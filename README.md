@@ -62,6 +62,8 @@ Un problème n'est gardé que s'il a **une seule** bonne première réponse, s'i
 
 Une recherche arborescente Monte-Carlo : pour chaque coup candidat, l'IA joue des milliers de fins de partie au hasard (environ 10 000 par seconde) et garde le coup qui gagne le plus souvent. La variante RAVE partage les statistiques entre coups joués au même endroit, ce qui accélère l'apprentissage. Les niveaux correspondent à 400, 2 500 et 9 000 simulations par coup. Elle abandonne quand elle se sait perdue.
 
+Pour passer, elle estime le score final : elle devine les pierres mortes à partir de centaines de fins de partie simulées, les retire, puis compte l'aire. Si tu viens de passer et qu'elle gagne selon cette estimation, elle passe aussi et la partie se termine ; elle peut aussi passer la première quand tout est joué. Sinon elle continue.
+
 Elle joue autour de 20 à 15 kyu sur 9×9, plus faiblement sur 13×13 : bien pour se remettre en jambes, très loin de KataGo.
 
 ## Limites connues
