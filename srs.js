@@ -55,6 +55,22 @@
     if (!ok && !series.requeued.includes(id)) { series.requeued.push(id); series.ids.push(id); }
   }
 
+  /* Free training: a new problem if there is one, else one due for review, else the one
+     seen longest ago; never one of the `recent` ids while something else is available. */
+  function pickNext(state, problems, date, recent = []) {
+    if (!problems.length) return null;
+    const rec = new Set(recent), card = id => state.cards[id];
+    const fresh = newOrder(problems).filter(p => !card(p.id) && !rec.has(p.id));
+    if (fresh.length) return fresh[0].id;
+    const old = problems.filter(p => card(p.id) && !rec.has(p.id));
+    const due = old.filter(p => card(p.id).due <= date).sort((a, b) => card(a.id).due.localeCompare(card(b.id).due) || card(a.id).box - card(b.id).box);
+    if (due.length) return due[0].id;
+    if (old.length) return old.sort((a, b) => (card(a.id).last || '').localeCompare(card(b.id).last || '') || card(a.id).box - card(b.id).box)[0].id;
+    // everything was seen recently: the least recent one
+    const order = recent.filter(id => problems.some(p => p.id === id));
+    return order.length ? order[0] : problems[0].id;
+  }
+
   function streak(state, date) {
     let n = 0, d = state.days[date] ? date : addDays(date, -1);
     while (state.days[d] && state.days[d].done > 0) { n++; d = addDays(d, -1); }
@@ -72,6 +88,6 @@
     return out;
   }
 
-  const api = { INTERVALS, SERIES_SIZE, today, addDays, empty, record, newOrder, buildSeries, seriesResult, streak, themeStats };
+  const api = { INTERVALS, SERIES_SIZE, today, addDays, empty, record, newOrder, buildSeries, seriesResult, pickNext, streak, themeStats };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRS = api;
 })(typeof window !== 'undefined' ? window : this);

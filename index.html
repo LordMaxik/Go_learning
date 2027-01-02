@@ -91,6 +91,69 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outlin
 .tips h2{font:700 26px/1.2 "Zen Kaku Gothic New",Inter,sans-serif;margin:0 0 10px}
 .tips li{margin-bottom:6px}
 .small{font-size:13px;color:var(--mute)}
+/* tsumego: problem card above the board on phones, right of it on large screens */
+.tsu{grid-template-areas:"board info" "board side";grid-template-rows:auto 1fr;row-gap:16px}
+.tsu>.boardwrap{grid-area:board}.tsu>.tinfo{grid-area:info}.tsu>aside{grid-area:side}
+.tinfo{background:var(--panel);border-radius:14px;padding:16px 18px;display:grid;gap:10px}
+.tinfo h2{font:700 22px/1.2 "Zen Kaku Gothic New",Inter,sans-serif;margin:0}
+.tinfo .shead{display:flex;align-items:center;gap:10px}.tinfo .shead h3{margin:0;white-space:nowrap}
+.tinfo .sdots{flex:1;margin:0;gap:6px}.tinfo .sdots[hidden]{display:none}
+.ptop{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.tinfo .sub{margin-top:2px}
+.fb:empty{display:none}
+@media(max-width:860px){
+  .tsu{grid-template-areas:"info" "board" "side";grid-template-rows:auto;row-gap:12px}
+  .tinfo{padding:10px 14px;gap:6px}.tinfo h2{font-size:19px}.tinfo .sub{font-size:14px;line-height:1.4}
+  header{padding-block:14px 6px}
+  .tinfo .fb{padding:9px 12px;min-height:0;font-size:14.5px}
+  .tsu .boardwrap{max-width:min(680px,calc(100svh - 250px));min-width:250px}
+  .tsu .sdots i{width:12px;height:12px}.tinfo .sdots{gap:5px}
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip span{color:var(--mute);font-size:12.5px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] span{color:inherit;opacity:.7}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.warn{color:var(--accent-ink);font-weight:600}
+#lib details{border-top:1px solid var(--line);padding:8px 0}
+#lib summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+#lib h4{font:600 13px Inter,sans-serif;color:var(--mute);margin:10px 0 6px}
+/* explanation sheet */
+.sheet{position:fixed;z-index:30;left:50%;bottom:0;transform:translateX(-50%);width:min(640px,100%);max-height:min(84svh,780px);
+  background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgb(0 0 0/.28);
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:env(safe-area-inset-bottom,0px);border:1px solid var(--line)}
+@media(min-width:861px){.sheet{left:auto;right:24px;bottom:24px;transform:none;width:460px;border-radius:18px;max-height:calc(100vh - 48px)}}
+.sh-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 8px}
+.sh-titles{flex:1}
+.sh-head h2{font:700 24px/1.15 "Zen Kaku Gothic New",Inter,sans-serif;margin:2px 0 0}
+.sh-head h2.ok{color:var(--good)}.sh-head h2.ko{color:var(--accent-ink)}
+.iconb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center;flex:none}
+.iconb:disabled{opacity:.35;cursor:default}
+.sh-body{overflow:auto;padding:2px 18px 14px;display:grid;gap:16px;overscroll-behavior:contain}
+.sh-body h3{margin-bottom:8px}
+.sh-msg{margin:0;font-size:15.5px}
+.sh-lesson{margin:0;font-size:15px}
+.sh-step{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:359px){.sh-step{grid-template-columns:minmax(0,1fr)}}
+.stepnav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;font-size:13px;color:var(--mute)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps button{font:400 14px/1.45 Inter,sans-serif;color:var(--ink);text-align:left;background:transparent;border:0;border-radius:8px;padding:6px 8px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;cursor:pointer;width:100%}
+.steps button[aria-current=true]{background:var(--panel);box-shadow:inset 3px 0 0 var(--ink)}
+.num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif}
+.num.b{background:#151515;color:#fff}.num.w{background:#fff;color:#151515;box-shadow:inset 0 0 0 1px #8a8a8a}
+.num.x{background:var(--accent);color:#fff}
+.traps{display:grid;gap:12px}
+.trap{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start;font-size:14.5px}
+.trap p{margin:0}
+.sh-foot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.sh-foot .b{flex:1 1 0;padding:0 8px}
+.sheetbar{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100% - 24px));
+  display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 30px rgb(0 0 0/.25);padding:8px 8px 8px 14px}
+.sheetbar span{flex:1;font-weight:600}
+.sheetbar span.ok{color:var(--good)}.sheetbar span.ko{color:var(--accent-ink)}
+.sheetbar .b{flex:0 0 auto}
+@media(min-width:861px){.sheetbar{left:auto;right:24px;transform:none;width:460px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -141,31 +204,41 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outlin
     </aside>
   </section>
 
-  <section id="v-tsu" class="view" hidden>
-    <div class="boardwrap"><svg id="tboard" class="board"></svg></div>
-    <aside>
-      <div class="seg" id="tmode"><button data-v="0" aria-pressed="true">Série du jour</button><button data-v="1" aria-pressed="false">Bibliothèque</button></div>
-      <div id="shead">
-        <div class="shead"><h3 id="stitle">Série du jour</h3><span class="small" id="scount"></span></div>
-        <div class="sdots" id="sdots"></div>
-      </div>
-      <div id="lib" hidden></div>
+  <section id="v-tsu" class="view tsu" hidden>
+    <div class="tinfo" id="tinfo">
+      <div class="shead" id="shead"><h3 id="stitle">Série du jour</h3><div class="sdots" id="sdots"></div><span class="small" id="scount"></span></div>
       <div id="pinfo">
-        <div class="tag" id="ptag"></div>
-        <h2 id="ptitle"></h2>
+        <div class="ptop"><h2 id="ptitle"></h2><span class="tag" id="ptag"></span></div>
         <p class="sub" id="pgoal"></p>
       </div>
-      <div class="fb" id="fb"></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+    </div>
+    <div class="boardwrap"><svg id="tboard" class="board"></svg></div>
+    <aside>
       <div class="row" id="pbtns">
         <button class="b" id="retry">Recommencer</button>
         <button class="b" id="sol">Solution</button>
+        <button class="b" id="next">Suivant</button>
       </div>
-      <button class="b primary" id="next">Problème suivant</button>
+      <button class="b" id="reopen" hidden>Revoir l’explication</button>
       <div class="donecard" id="done" hidden>
         <h2 id="dtitle">Série terminée</h2>
         <p id="dtext"></p>
         <button class="b primary" id="more">Encore 10 problèmes</button>
       </div>
+      <div>
+        <h3>Mode</h3>
+        <div class="seg" id="tmode"><button data-v="0" aria-pressed="true">Série du jour</button><button data-v="1" aria-pressed="false">Entraînement</button><button data-v="2" aria-pressed="false">Liste</button></div>
+        <p class="small" id="modehelp"></p>
+      </div>
+      <div id="filters">
+        <h3>Niveau</h3>
+        <div class="chips" id="flevel"></div>
+        <h3 style="margin-top:12px">Type d’exercice</h3>
+        <div class="chips" id="ftheme"></div>
+        <p class="small" id="fcount"></p>
+      </div>
+      <div id="lib" hidden></div>
       <div>
         <h3>Ta progression</h3>
         <div class="kpis">
@@ -192,7 +265,42 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outlin
   </section>
 </main>
 
+<div class="sheet" id="sheet" role="dialog" aria-labelledby="sht" hidden>
+  <div class="sh-head">
+    <div class="sh-titles"><div class="tag" id="shk"></div><h2 id="sht"></h2></div>
+    <button class="iconb" id="shmin" aria-label="Réduire pour voir le plateau" title="Voir le plateau">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="sh-body" id="shbody">
+    <p class="sh-msg" id="shmsg"></p>
+    <div id="shline">
+      <h3 id="shlinet">Coup par coup</h3>
+      <div class="sh-step">
+        <div>
+          <svg id="shboard" class="board" role="img" aria-label="Position après le coup choisi"></svg>
+          <div class="stepnav">
+            <button class="iconb" id="shprev" aria-label="Coup précédent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span id="shk2"></span>
+            <button class="iconb" id="shnext" aria-label="Coup suivant"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+        <ol class="steps" id="shsteps"></ol>
+      </div>
+    </div>
+    <div id="shlessonbox"><h3>L’idée à retenir</h3><p class="sh-lesson" id="shlesson"></p></div>
+    <div id="shtrapbox"><h3>Les pièges à éviter</h3><div class="traps" id="shtraps"></div></div>
+  </div>
+  <div class="sh-foot" id="shfoot"></div>
+</div>
+<div class="sheetbar" id="sheetbar" hidden>
+  <span id="sbt"></span>
+  <button class="b" id="sbopen">Explication</button>
+  <button class="b primary" id="sbnext">Suivant</button>
+</div>
+
 <script src="engine.js"></script>
+<script src="explain.js"></script>
 <script src="problems.js"></script>
 <script src="srs.js"></script>
 <script>
@@ -263,6 +371,7 @@ function drawBoard(svg, o) {
     if (m.t === 'ok') h += `<circle cx="${x}" cy="${y}" r=".2" fill="none" stroke="#1f9a5a" stroke-width=".09"/>`;
     if (m.t === 'lib') h += `<circle cx="${x}" cy="${y}" r=".17" fill="#1f9a5a"/>`;
     if (m.t === 'tri') h += `<path d="M${x} ${y-.22}L${x+.2} ${y+.13}L${x-.2} ${y+.13}Z" fill="#d2392b"/>`;
+    if (m.t === 'num') { const st = s[m.i]; h += `<text x="${x}" y="${y + .14}" font-size="${m.label.length > 1 ? .36 : .42}" font-weight="700" text-anchor="middle" fill="${m.bad ? '#ff6b5b' : st === 1 ? '#fff' : '#111'}" font-family="Inter,sans-serif">${m.label}</text>`; }
     if (m.t === 'ko') h += `<path d="M${x-.2} ${y-.2}L${x+.2} ${y+.2}M${x+.2} ${y-.2}L${x-.2} ${y+.2}" stroke="#d2392b" stroke-width=".09"/>`;
   }
   // click cells
@@ -284,7 +393,7 @@ function onBoardClick(svg, fn) {
 const tabs = { play: ['t-play', 'v-play'], tsu: ['t-tsu', 'v-tsu'], rules: ['t-rules', 'v-rules'] };
 function show(name) {
   for (const k in tabs) { $(tabs[k][0]).setAttribute('aria-selected', k === name); $(tabs[k][1]).hidden = k !== name; }
-  if (name === 'tsu') renderTsu();
+  if (name === 'tsu') renderTsu(); else closeSheet();
   if (location.hash !== '#' + name && name !== 'play') history.replaceState(null, '', '#' + name);
   if (name === 'play' && location.hash) history.replaceState(null, '', location.pathname + location.search);
 }
@@ -462,38 +571,54 @@ function scoreNow() {
   renderGame(); save();
 }
 
-/* ---------- tsumego : série du jour, bibliothèque, progression ---------- */
-const PROBS = window.PROBLEMS, THEMES = window.THEMES || [];
+/* ---------- tsumego : série du jour, entraînement, liste, explications ---------- */
+const PROBS = window.PROBLEMS, THEMES = window.THEMES || [], LEVEL_NAMES = window.LEVELS || ['Débutant', 'Intermédiaire', 'Avancé', 'Expert'];
 const byId = new Map(PROBS.map((p, i) => [p.id, Object.assign(p, { num: i + 1 })]));
 const STORE = 'dojo-go-v2';
 let ST = SRS.empty();
 try { const raw = localStorage.getItem(STORE); if (raw) ST = Object.assign(SRS.empty(), JSON.parse(raw)); } catch (e) {}
+const ALL_LEVELS = [1, 2, 3, 4], ALL_THEMES = THEMES.map(t => t.kind);
+function prefs() {
+  const p = ST.prefs || (ST.prefs = {});
+  if (!Array.isArray(p.levels) || !p.levels.length) p.levels = ALL_LEVELS.slice();
+  if (!Array.isArray(p.themes) || !p.themes.length) p.themes = ALL_THEMES.slice();
+  p.themes = p.themes.filter(k => ALL_THEMES.includes(k)); if (!p.themes.length) p.themes = ALL_THEMES.slice();
+  return p;
+}
 function persist() { try { localStorage.setItem(STORE, JSON.stringify(ST)); } catch (e) {} }
+const pool = () => { const p = prefs(); return PROBS.filter(x => p.levels.includes(x.level) && p.themes.includes(x.theme)); };
 
-const T = { mode: 0, cur: null, pos: null, node: null, locked: false, marks: [], last: -1, id: 0, counted: false, finished: false };
+const T = { mode: 0, cur: null, pos: null, node: null, locked: false, marks: [], last: -1, id: 0, counted: false, finished: false, played: [], outcome: null };
 const keyOf = (i, n) => (i % n) + ',' + ((i / n) | 0);
-const idxOf = (k, n) => { const [x, y] = k.split(',').map(Number); return y * n + x; };
-const sMode = seg('tmode', 0, v => { T.mode = v; v === 0 ? openSeries() : openLibrary(); });
+const idxOf = (k, n) => { if (k === 'pass') return PASS; const [x, y] = k.split(',').map(Number); return y * n + x; };
+const MODE_HELP = [
+  'Dix problèmes par jour : d’abord ceux à revoir, puis des nouveaux, dans le niveau et les types choisis.',
+  'Autant de problèmes que tu veux, dans le niveau et les types choisis. Les nouveaux d’abord, jamais deux fois de suite le même.',
+  'Tous les problèmes du choix ci-dessous, rangés par niveau et par type.'
+];
+const sMode = seg('tmode', 0, v => { T.mode = v; closeSheet(); if (v === 0) openSeries(); else if (v === 1) openTraining(); else openLibrary(); });
 
 function fb(t, cls) { const e = $('fb'); e.textContent = t; e.className = 'fb' + (cls ? ' ' + cls : ''); }
+const targetIdx = P => (P.targets || []).map(([x, y]) => y * 9 + x);
+const posOfP = P => { const p = new Pos(9); P.rows.forEach((r, y) => [...r].forEach((ch, x) => { p.s[y * 9 + x] = ch === 'X' ? 1 : ch === 'O' ? 2 : 0; })); return p; };
 
 function series() {
   const d = SRS.today();
-  if (!ST.series || ST.series.date !== d) { ST.series = SRS.buildSeries(ST, PROBS, d); ST.series.done = []; persist(); }
+  if (!ST.series || ST.series.date !== d) { ST.series = SRS.buildSeries(ST, pool(), d); ST.series.done = []; persist(); }
   return ST.series;
 }
 
 function loadProb(id) {
   const P = byId.get(id); if (!P) return;
-  T.id++; T.cur = id; T.counted = false; T.finished = false;
-  T.pos = new Pos(9);
-  P.rows.forEach((r, y) => [...r].forEach((ch, x) => { T.pos.s[y * 9 + x] = ch === 'X' ? 1 : ch === 'O' ? 2 : 0; }));
+  closeSheet();
+  T.id++; T.cur = id; T.counted = false; T.finished = false; T.played = []; T.outcome = null;
+  T.pos = posOfP(P);
   T.node = P.tree; T.locked = false; T.marks = []; T.last = -1;
   $('ptag').textContent = `${P.levelName} · ${P.themeName}`;
   $('ptitle').textContent = `Problème ${P.num}`;
   $('pgoal').textContent = P.goal;
   const c = ST.cards[id];
-  fb(c ? (c.lastOk ? 'Déjà réussi une fois. Noir joue.' : 'Raté la dernière fois : à toi de prendre ta revanche. Noir joue.') : 'Noir joue. Touche l’intersection de ton choix.', '');
+  fb(c ? (c.lastOk ? 'Déjà réussi une fois.' : 'Raté la dernière fois : à toi de prendre ta revanche.') : '', '');
   renderTsu();
 }
 
@@ -503,6 +628,7 @@ function finish(ok) {
   T.counted = true; T.finished = true;
   const d = SRS.today(), c = ST.cards[T.cur];
   if (!(c && c.last === d)) SRS.record(ST, T.cur, ok, d);
+  ST.recent = (ST.recent || []).filter(x => x !== T.cur).concat(T.cur).slice(-40);
   if (T.mode === 0) {
     const s = series();
     if (s.ids[s.index] === T.cur) { SRS.seriesResult(s, T.cur, ok); s.done[s.index] = ok; }
@@ -510,30 +636,94 @@ function finish(ok) {
   persist();
 }
 
+function seriesOver() { const s = series(); return s.index >= s.ids.length; }
+
 function renderTsu() {
   if (!T.pos) return;
-  const inSeries = T.mode === 0, s = inSeries ? series() : null, over = inSeries && s.index >= s.ids.length;
-  $('shead').hidden = !inSeries; $('lib').hidden = inSeries;
-  $('pinfo').hidden = over; $('fb').hidden = over; $('pbtns').hidden = over; $('next').hidden = over; $('done').hidden = !over;
-  if (inSeries) {
+  const mode = T.mode, s = mode === 0 ? series() : null, over = mode === 0 && s.index >= s.ids.length;
+  $('shead').hidden = mode === 2;
+  $('sdots').hidden = mode !== 0;
+  $('lib').hidden = mode !== 2;
+  $('pinfo').hidden = over; $('fb').hidden = over; $('pbtns').hidden = over; $('done').hidden = !over;
+  $('reopen').hidden = !T.outcome || over;
+  $('modehelp').textContent = MODE_HELP[mode];
+  const P = byId.get(T.cur);
+  if (mode === 0) {
     $('stitle').textContent = s.bonus ? 'Série bonus' : 'Série du jour';
     $('scount').textContent = over ? 'terminée' : `${s.index + 1} / ${s.ids.length}`;
     $('sdots').innerHTML = s.ids.map((id, i) => `<i class="${s.done[i] === true ? 'ok' : s.done[i] === false ? 'ko' : ''}${i === s.index && !over ? ' cur' : ''}" title="Problème ${byId.get(id).num}"></i>`).join('');
-    $('next').textContent = s.index + 1 >= s.ids.length ? 'Terminer la série' : 'Problème suivant';
+    $('next').textContent = s.index + 1 >= s.ids.length ? 'Terminer' : 'Suivant';
     $('next').disabled = !T.finished;
     if (over) renderDone(s);
+  } else if (mode === 1) {
+    const pl = pool(), fresh = pl.filter(p => !ST.cards[p.id]).length;
+    $('stitle').textContent = 'Entraînement libre';
+    $('scount').textContent = fresh ? `${fresh} jamais vu${fresh > 1 ? 's' : ''}` : 'tout vu : révisions';
+    $('next').textContent = 'Suivant'; $('next').disabled = false;
   } else {
-    $('next').textContent = 'Problème suivant'; $('next').disabled = false;
-    $('lib').innerHTML = [1, 2, 3].map(l => {
-      const ps = PROBS.filter(p => p.level === l);
-      return `<div class="lvl"><h3>${ps[0].levelName}</h3><div class="plist">${ps.map(p => {
+    $('next').textContent = 'Suivant'; $('next').disabled = false;
+    renderLibrary();
+  }
+  renderFilters();
+  renderStats();
+  const marks = T.marks.slice();
+  if (P && (P.theme === 'capture' || P.theme === 'semeai')) for (const i of targetIdx(P)) if (T.pos.s[i] === 2) marks.push({ i, t: 'tri' });
+  drawBoard($('tboard'), { n: 9, stones: T.pos.s, win: P.win, last: T.last, interactive: !T.locked && !over, ghost: T.locked || over ? 0 : 1, marks });
+}
+
+function renderFilters() {
+  const p = prefs(), all = PROBS;
+  $('flevel').innerHTML = ALL_LEVELS.map(l => {
+    const n = all.filter(x => x.level === l && p.themes.includes(x.theme)).length;
+    return `<button class="chip" data-l="${l}" aria-pressed="${p.levels.includes(l)}">${LEVEL_NAMES[l - 1]} <span>${n}</span></button>`;
+  }).join('');
+  $('ftheme').innerHTML = THEMES.map(th => {
+    const n = all.filter(x => x.theme === th.kind && p.levels.includes(x.level)).length;
+    return `<button class="chip" data-t="${th.kind}" aria-pressed="${p.themes.includes(th.kind)}">${th.name} <span>${n}</span></button>`;
+  }).join('');
+  const n = pool().length;
+  $('fcount').innerHTML = n ? `${n} problème${n > 1 ? 's' : ''} correspond${n > 1 ? 'ent' : ''} à ton choix.` : '<span class="warn">Aucun problème ne correspond à ce choix : ajoute un niveau ou un type.</span>';
+}
+function toggleIn(list, v, all) {
+  if (list.includes(v)) { if (list.length > 1) list.splice(list.indexOf(v), 1); }
+  else list.push(v);
+  list.sort((a, b) => all.indexOf(a) - all.indexOf(b));
+}
+function onFilter(e) {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = prefs();
+  if (b.dataset.l) toggleIn(p.levels, +b.dataset.l, ALL_LEVELS); else toggleIn(p.themes, b.dataset.t, ALL_THEMES);
+  persist(); applyFilters();
+}
+$('flevel').addEventListener('click', onFilter); $('ftheme').addEventListener('click', onFilter);
+/* The choice changed: refill what is left of the series, skip a current problem that no longer fits. */
+function applyFilters() {
+  const pl = pool(), ids = new Set(pl.map(p => p.id));
+  if (!pl.length) { renderTsu(); return; }
+  const fits = ids.has(T.cur) || T.finished;
+  if (T.mode === 0) {
+    const s = series(), keepN = Math.min(s.ids.length, s.index + (T.finished ? 1 : 0)), keep = s.ids.slice(0, keepN);
+    const rest = SRS.buildSeries(ST, pl, s.date, new Set(keep), Math.max(1, SRS.SERIES_SIZE - keep.length)).ids;
+    s.ids = keep.concat(rest); s.requeued = s.requeued.filter(id => keep.includes(id)); s.done = s.done.slice(0, keepN);
+    persist();
+    if (!T.finished && s.index < s.ids.length) { loadProb(s.ids[s.index]); return; }
+  } else if (T.mode === 1 && !fits) { openTraining(); return; }
+  renderTsu();
+}
+
+function renderLibrary() {
+  const pl = pool(), cur = byId.get(T.cur);
+  $('lib').innerHTML = `<h3>Liste des problèmes</h3>` + ALL_LEVELS.map(l => {
+    const ps = pl.filter(p => p.level === l); if (!ps.length) return '';
+    const ok = ps.filter(p => ST.cards[p.id] && ST.cards[p.id].ok > 0).length;
+    return `<details${cur && cur.level === l ? ' open' : ''}><summary>${LEVEL_NAMES[l - 1]} · ${ok}/${ps.length} réussis</summary>` + THEMES.map(th => {
+      const qs = ps.filter(p => p.theme === th.kind); if (!qs.length) return '';
+      return `<h4>${th.name}</h4><div class="plist">${qs.map(p => {
         const c = ST.cards[p.id];
         return `<button data-id="${p.id}" aria-current="${p.id === T.cur}" class="${c ? (c.lastOk ? 'ok' : 'ko') : ''}" title="${p.themeName}">${p.num}</button>`;
-      }).join('')}</div></div>`;
-    }).join('');
-  }
-  renderStats();
-  drawBoard($('tboard'), { n: 9, stones: T.pos.s, win: byId.get(T.cur).win, last: T.last, interactive: !T.locked && !over, ghost: T.locked || over ? 0 : 1, marks: T.marks });
+      }).join('')}</div>`;
+    }).join('') + '</details>';
+  }).join('');
 }
 
 function renderDone(s) {
@@ -543,8 +733,9 @@ function renderDone(s) {
   if (ko) t += ` ${ko === 1 ? 'Le problème raté reviendra' : 'Les ' + ko + ' problèmes ratés reviendront'} demain.`;
   t += ' Une nouvelle série t’attend demain.';
   $('dtext').textContent = t;
-  const left = PROBS.filter(p => !s.ids.includes(p.id)).length;
+  const left = pool().filter(p => !s.ids.includes(p.id)).length;
   $('more').hidden = left === 0;
+  return t;
 }
 
 function renderStats() {
@@ -562,31 +753,42 @@ function renderStats() {
 function openSeries() {
   const s = series();
   if (s.index < s.ids.length) loadProb(s.ids[s.index]);
-  else { if (!T.cur) loadProb(s.ids[s.ids.length - 1]); renderTsu(); }
+  else { if (!T.cur) loadProb(s.ids[s.ids.length - 1] || PROBS[0].id); renderTsu(); }
 }
-function openLibrary() { if (!T.cur) loadProb(PROBS[0].id); else loadProb(T.cur); }
+const skipped = new Set(); // problems passed over in this visit, so that "Suivant" always moves on
+function openTraining() {
+  const pl = pool();
+  if (pl.length && pl.every(p => skipped.has(p.id))) skipped.clear();
+  const id = SRS.pickNext(ST, pl, SRS.today(), (ST.recent || []).concat([...skipped], T.cur ? [T.cur] : []));
+  loadProb(id || T.cur || PROBS[0].id);
+}
+function openLibrary() { const pl = pool(); loadProb(T.cur && pl.some(p => p.id === T.cur) ? T.cur : (pl[0] || PROBS[0]).id); }
 
 $('lib').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) loadProb(b.dataset.id); });
 
 async function whiteReply(r) {
   const id = T.id;
   T.locked = true; renderTsu(); await sleep(450); if (id !== T.id) return false;
-  if (r === 'pass') fb('Blanc ne peut plus rien faire et joue ailleurs. À toi.', '');
+  if (r === 'pass') fb('Blanc joue ailleurs : il n’a pas de bonne défense. Mais ce n’est pas fini, termine le travail !', '');
   else { const m = idxOf(r, 9); play(T.pos, m, 2); T.last = m; }
+  T.played.push([2, idxOf(r, 9)]);
   T.locked = false; renderTsu(); return true;
 }
 onBoardClick($('tboard'), async i => {
-  if (T.locked || T.pos.s[i]) return;
+  if (T.locked || T.pos.s[i] || T.outcome) return;
   const k = keyOf(i, 9), node = T.node, P = byId.get(T.cur);
   if (play(T.pos.clone(), i, 1) < 0) { fb('Coup interdit (suicide ou ko).', 'ko'); return; }
-  play(T.pos, i, 1); T.last = i;
+  const before = T.played.slice();
+  play(T.pos, i, 1); T.last = i; T.played.push([1, i]);
   if (node.ok[k]) {
     const nx = node.ok[k];
     if (!nx.r) {
       const again = T.counted;
-      finish(true); T.locked = true;
-      fb((again ? 'Bien joué, mais le premier essai reste compté. ' : 'Correct ! ') + P.win_msg, 'ok');
-      renderTsu(); return;
+      finish(true); T.locked = true; T.outcome = { kind: 'ok', again };
+      fb(again ? 'Réussi (le premier essai reste compté).' : 'Correct !', 'ok');
+      renderTsu();
+      const id = T.id; await sleep(500); if (id === T.id) openSheet();
+      return;
     }
     fb('Bien vu… Blanc résiste.', '');
     if (!(await whiteReply(nx.r))) return;
@@ -595,48 +797,143 @@ onBoardClick($('tboard'), async i => {
   } else {
     T.marks = [{ i, t: 'ko' }];
     fb('Pas tout à fait…', 'ko');
-    const ref = node.bad[k];
-    if (ref) await whiteReply(ref);
+    const ref = node.bad[k], id = T.id;
+    if (ref) { if (!(await whiteReply(ref))) return; }
     finish(false); T.locked = true;
-    fb(P.miss + (T.mode === 0 ? ' Ce problème reviendra en fin de série.' : '') + ' Tu peux recommencer ou voir la solution.', 'ko');
+    T.outcome = { kind: 'ko', before, m: i, ref: ref ? idxOf(ref, 9) : undefined };
+    fb('Raté. Regarde l’explication, puis réessaie.', 'ko');
     renderTsu();
+    await sleep(700); if (id === T.id) openSheet();
   }
 });
-$('retry').onclick = () => { const was = T.counted; loadProb(T.cur); T.counted = was; T.finished = was; renderTsu(); };
-$('next').onclick = () => {
+
+function retry() { const was = T.counted; loadProb(T.cur); T.counted = was; T.finished = was; renderTsu(); }
+function goNext() {
+  closeSheet();
   if (T.mode === 0) {
     const s = series(); if (!T.finished) return;
     s.index++; persist();
-    if (s.index < s.ids.length) loadProb(s.ids[s.index]); else renderTsu();
-  } else {
-    const i = PROBS.findIndex(p => p.id === T.cur);
-    loadProb(PROBS[(i + 1) % PROBS.length].id);
+    if (s.index < s.ids.length) loadProb(s.ids[s.index]);
+    else { renderTsu(); showDone(); }
+  } else if (T.mode === 1) { if (!T.finished && T.cur) skipped.add(T.cur); openTraining(); }
+  else {
+    const pl = pool(), i = pl.findIndex(p => p.id === T.cur);
+    loadProb((pl[(i + 1) % pl.length] || PROBS[0]).id);
   }
-};
-$('more').onclick = () => {
+}
+function moreSeries() {
   const d = SRS.today(), seenToday = new Set(PROBS.filter(p => ST.cards[p.id] && ST.cards[p.id].last === d).map(p => p.id));
   (ST.series.ids || []).forEach(id => seenToday.add(id));
-  ST.series = SRS.buildSeries(ST, PROBS, d, seenToday); ST.series.done = []; persist();
+  ST.series = SRS.buildSeries(ST, pool(), d, seenToday); ST.series.done = []; persist();
+  closeSheet();
   if (ST.series.ids.length) loadProb(ST.series.ids[0]); else renderTsu();
-};
-$('sol').onclick = async () => {
-  const was = T.counted;
+}
+function showSolution() {
+  const P = byId.get(T.cur), was = T.counted;
   loadProb(T.cur); T.counted = was;
   finish(false);
-  const id = T.id; T.locked = true;
-  fb('Solution :', ''); renderTsu();
-  let node = byId.get(T.cur).tree;
-  while (node) {
-    const k = Object.keys(node.ok)[0]; if (!k) break;
-    await sleep(600); if (id !== T.id) return;
-    const m = idxOf(k, 9); play(T.pos, m, 1); T.last = m; renderTsu();
-    const nx = node.ok[k]; if (!nx.r) break;
-    await sleep(600); if (id !== T.id) return;
-    if (nx.r !== 'pass') { const w = idxOf(nx.r, 9); play(T.pos, w, 2); T.last = w; renderTsu(); }
-    node = nx.n;
-  }
-  fb('Solution : ' + byId.get(T.cur).win_msg, 'ok');
-};
+  // the board shows the answer at the end of the line, the sheet explains it move by move
+  T.played = EXPLAIN.mainLine(P);
+  for (const [c, m] of T.played) { if (m !== PASS) { play(T.pos, m, c); T.last = m; } }
+  T.locked = true; T.outcome = { kind: 'sol' };
+  fb('Voici la solution.', '');
+  renderTsu(); openSheet();
+}
+$('retry').onclick = retry;
+$('next').onclick = goNext;
+$('more').onclick = moreSeries;
+$('sol').onclick = showSolution;
+$('reopen').onclick = () => openSheet();
+
+/* ---------- explanation sheet ---------- */
+const SH = { steps: [], k: 0, P: null, positions: [], bad: -1 };
+function closeSheet() { $('sheet').hidden = true; $('sheetbar').hidden = true; }
+function minimizeSheet() {
+  $('sheet').hidden = true;
+  const o = T.outcome; if (!o) return;
+  const lab = o.kind === 'ok' ? '✓ Correct' : o.kind === 'ko' ? '✗ Raté' : o.kind === 'done' ? 'Série terminée' : 'Solution';
+  $('sbt').textContent = lab; $('sbt').className = o.kind === 'ok' ? 'ok' : o.kind === 'ko' ? 'ko' : '';
+  $('sbnext').textContent = o.kind === 'done' ? 'Encore 10' : nextLabel();
+  $('sheetbar').hidden = false;
+}
+function nextLabel() { if (T.mode === 0) { const s = series(); return s.index + 1 >= s.ids.length ? 'Terminer' : 'Suivant'; } return 'Suivant'; }
+function footButtons(list) {
+  $('shfoot').innerHTML = list.map(([id, label, primary]) => `<button class="b${primary ? ' primary' : ''}" data-act="${id}">${label}</button>`).join('');
+}
+$('shfoot').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  ({ retry, next: goNext, sol: showSolution, more: moreSeries, train: () => { sMode.set(1); T.mode = 1; closeSheet(); openTraining(); } })[b.dataset.act]();
+});
+$('shmin').onclick = minimizeSheet;
+$('sbopen').onclick = () => { $('sheetbar').hidden = true; $('sheet').hidden = false; };
+$('sbnext').onclick = () => { if (T.outcome && T.outcome.kind === 'done') moreSeries(); else goNext(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) minimizeSheet(); });
+
+function openSheet() {
+  const o = T.outcome, P = byId.get(T.cur); if (!o || !P) return;
+  SH.P = P;
+  const moves = T.played.slice();
+  $('shk').textContent = `Problème ${P.num} · ${P.levelName} · ${P.themeName}`;
+  const h = $('sht');
+  let msg = '';
+  SH.bad = -1;
+  if (o.kind === 'ok') { h.textContent = o.again ? 'Réussi !' : 'Correct !'; h.className = 'ok'; msg = (o.again ? 'La ligne est juste ; le premier essai reste compté comme raté. ' : '') + P.win_msg; }
+  else if (o.kind === 'ko') { h.textContent = 'Pas tout à fait'; h.className = 'ko'; msg = EXPLAIN.miss(P, o.before, o.m, o.ref); SH.bad = o.before.length; }
+  else { h.textContent = 'Solution'; h.className = ''; msg = P.win_msg; }
+  $('shmsg').textContent = msg;
+  SH.steps = EXPLAIN.line(P, moves, { open: o.kind === 'ko', bad: SH.bad });
+  if (SH.bad >= 0 && SH.steps[SH.bad]) SH.steps[SH.bad].text = 'Ton coup. ' + SH.steps[SH.bad].text;
+  // positions after each step
+  const p = posOfP(P); SH.positions = [p.clone()];
+  for (const [c, m] of moves) { play(p, m, c); SH.positions.push(p.clone()); }
+  $('shlinet').textContent = o.kind === 'ko' ? 'Ce qui s’est passé' : o.kind === 'sol' ? 'La solution coup par coup' : 'Ta ligne coup par coup';
+  $('shsteps').innerHTML = SH.steps.map((st, k) => `<li><button data-k="${k}"><span class="num ${k === SH.bad ? 'x' : st.c === 1 ? 'b' : 'w'}">${k + 1}</span><span>${st.i === PASS ? '<i>passe</i> · ' : ''}${st.text}</span></button></li>`).join('');
+  $('shline').hidden = !SH.steps.length;
+  $('shlesson').textContent = EXPLAIN.lesson(P.theme);
+  $('shlessonbox').hidden = false;
+  const traps = o.kind === 'ko' ? [] : EXPLAIN.traps(P, 2);
+  $('shtrapbox').hidden = !traps.length;
+  $('shtraps').innerHTML = traps.map((t, j) => `<div class="trap"><svg class="board" id="trap${j}" role="img" aria-label="Piège ${j + 1}"></svg><p>${t.text.replace(/^/, 'Si Noir joue en 1, Blanc répond en 2. ')}</p></div>`).join('');
+  traps.forEach((t, j) => {
+    const q = posOfP(P), marks = [];
+    t.moves.forEach(([c, m], n) => { if (m !== PASS && play(q, m, c) >= 0) marks.push({ i: m, t: 'num', label: String(n + 1), bad: n === 0 }); });
+    drawBoard($('trap' + j), { n: 9, stones: q.s, win: P.win, marks: marks.filter(mk => q.s[mk.i]) });
+  });
+  if (o.kind === 'ko') footButtons([['retry', 'Réessayer'], ['sol', 'Solution'], ['next', nextLabel(), true]]);
+  else footButtons([['retry', 'Recommencer'], ['next', nextLabel(), true]]);
+  stepTo(SH.steps.length - 1);
+  $('sheetbar').hidden = true; $('sheet').hidden = false;
+  $('shbody').scrollTop = 0;
+  renderTsu();
+}
+function stepTo(k) {
+  const n = SH.steps.length; k = Math.max(-1, Math.min(n - 1, k)); SH.k = k;
+  const pos = SH.positions[k + 1], marks = [];
+  // number each stone still on the board with the last move played there
+  const at = new Map();
+  for (let j = 0; j <= k; j++) if (SH.steps[j].i !== PASS) at.set(SH.steps[j].i, j);
+  for (const [i, j] of at) if (pos.s[i]) marks.push({ i, t: 'num', label: String(j + 1), bad: j === SH.bad });
+  if (SH.P.theme === 'capture' || SH.P.theme === 'semeai') for (const i of targetIdx(SH.P)) if (pos.s[i] === 2 && !at.has(i)) marks.push({ i, t: 'tri' });
+  drawBoard($('shboard'), { n: 9, stones: pos.s, win: SH.P.win, marks });
+  $('shk2').textContent = k < 0 ? 'Départ' : `${k + 1} / ${n}`;
+  $('shprev').disabled = k < 0; $('shnext').disabled = k >= n - 1;
+  $('shsteps').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', +b.dataset.k === k));
+}
+$('shsteps').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) stepTo(+b.dataset.k); });
+$('shprev').onclick = () => stepTo(SH.k - 1);
+$('shnext').onclick = () => stepTo(SH.k + 1);
+
+function showDone() {
+  const s = series(), t = renderDone(s);
+  T.outcome = { kind: 'done' };
+  $('shk').textContent = s.bonus ? 'Série bonus' : 'Série du jour';
+  $('sht').textContent = $('dtitle').textContent; $('sht').className = 'ok';
+  $('shmsg').textContent = t + ' Tu peux continuer avec 10 autres problèmes, ou t’entraîner librement.';
+  $('shline').hidden = true; $('shlessonbox').hidden = true; $('shtrapbox').hidden = true;
+  const left = pool().filter(p => !s.ids.includes(p.id)).length;
+  footButtons((left ? [['more', 'Encore 10', true]] : []).concat([['train', 'Entraînement']]));
+  $('sheetbar').hidden = true; $('sheet').hidden = false;
+}
 function tsuInit() { openSeries(); }
 
 /* ---------- rules diagrams ---------- */

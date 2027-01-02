@@ -3,7 +3,9 @@
    blanche, et construit l'arbre de réponses utilisé par l'application.
    Pour Blanc, seuls sont considérés : les libertés des groupes visés, les libertés des
    groupes noirs voisins à une ou deux libertés (pour capturer), et passer.
-   C'est suffisant pour les ataris, échelles, filets et coups d'insertion. */
+   C'est suffisant pour les ataris, échelles, filets et coups d'insertion. Pour les
+   courses aux libertés (race = true), Blanc peut aussi remplir toutes les libertés
+   des groupes noirs voisins. */
 const { Pos, play, PASS, libCount, groupOf } = require('../engine.js');
 
 const keyOf = (i, n) => i === PASS ? 'pass' : (i % n) + ',' + ((i / n) | 0);
@@ -14,7 +16,8 @@ function libsOf(p, i) {
   return [...L];
 }
 
-function makeCapture(targets) {
+function makeCapture(targets, race, budget = Infinity) {
+  let nodes = 0;
   const gone = p => targets.some(t => p.s[t] !== 2);
   const minL = p => Math.min(...targets.map(t => libCount(p, t)));
   function cands(p) {
@@ -25,11 +28,12 @@ function makeCapture(targets) {
   function wc(p) {
     const S = new Set(targets.flatMap(t => libsOf(p, t)));
     for (const t of targets) for (const j of groupOf(p, t)) for (const k of p.g.nb[j])
-      if (p.s[k] === 1 && libCount(p, k) <= 2) for (const l of libsOf(p, k)) S.add(l);
+      if (p.s[k] === 1 && (race || libCount(p, k) <= 2)) for (const l of libsOf(p, k)) S.add(l);
     return [...S, PASS];
   }
   const memo = new Map();
   function bWin(p, d) {
+    if (++nodes > budget) throw new Error('budget');
     if (gone(p)) return true;
     if (d === 0 || minL(p) > d) return false;
     const k = p.s.join('') + p.ko + ':' + d;
@@ -53,8 +57,8 @@ function makeCapture(targets) {
   return { gone, cands, wc, bWin, wLose, need };
 }
 
-function solveCapture(pos, targets, maxD) {
-  const C = makeCapture(targets), n = pos.n;
+function solveCapture(pos, targets, maxD, race, budget) {
+  const C = makeCapture(targets, race, budget), n = pos.n;
   const depth = C.need(pos, maxD);
   if (depth > maxD) return { status: 'lost' };
   function build(p, d) {
