@@ -46,4 +46,16 @@ assert.strictEqual(S.streak(st3, '2026-12-17'), 3);
 assert.strictEqual(S.streak(st3, '2026-12-18'), 3, 'la série tient tant que la journée n’est pas finie');
 assert.strictEqual(S.streak(st3, '2026-12-19'), 0);
 
+// entraînement libre : d'abord les nouveaux, jamais un problème vu récemment
+const st4 = S.empty(), few = P.slice(0, 3);
+const a = S.pickNext(st4, few, d0, []);
+assert.strictEqual(a, S.newOrder(few)[0].id);
+S.record(st4, a, true, d0);
+const b = S.pickNext(st4, few, d0, [a]);
+assert.notStrictEqual(b, a, 'pas deux fois de suite le même');
+few.forEach(p => { if (!st4.cards[p.id]) S.record(st4, p.id, p.id !== few[2].id, d0); });
+assert.strictEqual(S.pickNext(st4, few, '2026-12-18', [few[0].id]), few[2].id, 'une fois tout vu : ce qui est dû, le raté d’abord');
+assert.ok(S.pickNext(st4, few, d0, few.map(p => p.id)), 'toujours une réponse');
+assert.strictEqual(S.pickNext(st4, [], d0, []), null);
+
 console.log('Répétition espacée : tous les tests passent.');

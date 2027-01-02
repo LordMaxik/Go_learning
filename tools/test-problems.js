@@ -7,7 +7,7 @@ global.window = {};
 require('../problems.js');
 const P = window.PROBLEMS;
 const pt = k => { const [x, y] = k.split(',').map(Number); return y * 9 + x; };
-const CAPTURE = new Set(['capture1', 'bord', 'double', 'echelle', 'filet', 'snap']);
+const CAPTURE = new Set(['capture1', 'bord', 'double', 'echelle', 'filet', 'snap', 'capture', 'semeai']);
 let leaves = 0;
 assert.strictEqual(new Set(P.map(p => p.id)).size, P.length, 'identifiants uniques');
 for (const pr of P) {
